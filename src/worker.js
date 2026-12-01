@@ -688,7 +688,7 @@ ${sampleHref ? `<div class="row" style="align-items:center;gap:12px 20px"><a cla
 <p class="lede">Every week, Origins tells the founders, executives and operators in property and technology who is hiring, who is moving, and how the industry’s leaders got their start.</p>
 <div class="row"><a class="btn btn-pink" href="#book">Insert coin</a><a class="btn" href="#formats">Ways to work together</a></div>
 </div>
-<div class="kit-host"><img class="host-photo" src="/assets/evan-pixel.png" alt="Evan Howard" width="260" height="260">
+<div class="kit-host"><img class="host-photo" src="/assets/evan.jpg" alt="Evan Howard" width="260" height="260">
 <p class="soft" style="margin:0"><b style="color:var(--cream)">Evan Howard</b><br>Background in enterprise sales to rental operators and proptech companies. Runs Property and Technology.</p></div>
 </section>
 <section class="wrap" style="padding-bottom:8px"><nav class="anchors" aria-label="On this page">${anchors}</nav></section>
