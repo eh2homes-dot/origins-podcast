@@ -6,6 +6,13 @@
   "main": "src/worker.js",
   "compatibility_date": "2026-11-13",
   "observability": { "enabled": true },
+  // Addresses the site answers on. origins.propertyandtechnology.com is the main one; Cloudflare
+  // creates its DNS record and certificate on deploy. workers_dev keeps the older
+  // origins-podcast.eh2homes.workers.dev address working so existing links do not break.
+  "workers_dev": true,
+  "routes": [
+    { "pattern": "origins.propertyandtechnology.com", "custom_domain": true }
+  ],
   "assets": { "directory": "./public", "binding": "ASSETS" },
   "vars": {
     // Flip to "true" on launch day. While "false", search engines are told not to list the site.
@@ -17,7 +24,7 @@
     "APPLE_URL": "",
     "NEWSLETTER_URL": "https://evanprothro-newsletter.beehiiv.com/",
     "JOBS_URL": "https://propertyandtechnologyjobs.com",
-    "HUB_URL": "https://property-and-technology-hub.eh2homes.workers.dev",
+    "HUB_URL": "https://propertyandtechnology.com",
     // Airtable base that receives guest nominations and sponsor inquiries.
     // The access token is NOT stored here: add it in Cloudflare as a secret named AIRTABLE_TOKEN.
     "AIRTABLE_BASE_ID": "appYkZEp2fDW2neFF",
@@ -36,7 +43,7 @@
       "APPLE_URL": "",
       "NEWSLETTER_URL": "https://evanprothro-newsletter.beehiiv.com/",
       "JOBS_URL": "https://propertyandtechnologyjobs.com",
-      "HUB_URL": "https://property-and-technology-hub.eh2homes.workers.dev",
+      "HUB_URL": "https://propertyandtechnology.com",
       "AIRTABLE_BASE_ID": "",
       "CONTACT_EMAIL": "evan@propertyandtechnology.com"
     }
