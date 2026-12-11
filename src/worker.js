@@ -155,7 +155,7 @@ function layout(env, { title, description, path, body, image, theme = '', status
     .map(([href, label]) => `<a href="${href}"${path.startsWith(href) ? ' aria-current="page"' : ''}>${label}</a>`)
     .join('');
   const footLinks = (pairs) => pairs.filter(([url]) => url).map(([url, label]) => `<a href="${esc(url)}">${label}</a>`).join('');
-  const fullTitle = title ? `${title} · Origins` : 'Origins: How Leaders Got Their Start';
+  const fullTitle = title ? `${title} · Origins` : 'Origins: Where Leaders Got Their Start';
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -188,14 +188,14 @@ ${body}
 <div class="wrap">
 <div class="stack" style="max-width:360px;gap:8px">
 <a class="logo" href="/">Origins</a>
-<div class="muted">How Leaders Got Their Start. A Property and Technology production.</div>
+<div class="muted">Where Leaders Got Their Start. A Property and Technology production.</div>
 </div>
 <div class="cols">
 <div class="col"><b>The show</b><a href="/episodes">Episodes</a><a href="/about">About</a><a href="/guest">Be a guest</a><a href="/sponsor">Sponsor</a></div>
 <div class="col"><b>Listen</b>${footLinks([[safeUrl(env.YOUTUBE_URL), 'YouTube'], [safeUrl(env.SPOTIFY_URL), 'Spotify'], [safeUrl(env.APPLE_URL), 'Apple Podcasts'], [safeUrl(env.FEED_URL), 'RSS feed']])}</div>
 <div class="col"><b>More</b>${footLinks([[safeUrl(env.NEWSLETTER_URL), 'Origins newsletter'], [safeUrl(env.JOBS_URL), 'Job board'], [safeUrl(env.HUB_URL), 'Property and Technology']])}</div>
 </div>
-</div>${retro ? '\n<div class="retro-credits"><div class="wrap"><span>Origins: How Leaders Got Their Start</span><span>A Property and Technology production</span><span>Continue? Every other Wednesday</span></div></div>' : ''}
+</div>${retro ? '\n<div class="retro-credits"><div class="wrap"><span>Origins: Where Leaders Got Their Start</span><span>A Property and Technology production</span><span>Continue? Every other Wednesday</span></div></div>' : ''}
 </footer>
 <script src="/site.js" defer></script>
 </body>
@@ -261,7 +261,7 @@ function homePage(env, episodes) {
     body: `<section class="wrap hero">
 <div class="stack" style="gap:24px">
 <div class="kicker">The podcast · Every other Wednesday</div>
-<h1 class="display">How leaders got their <span class="pink">start.</span></h1>
+<h1 class="display">Where leaders got their <span class="pink">start.</span></h1>
 <p class="lede" style="max-width:520px">${SHOW_PITCH}</p>
 <div class="row" id="listen">${listenButtons(env)}</div>
 </div>
@@ -291,7 +291,7 @@ ${newsletterCta(env)}
 function episodesPage(env, episodes) {
   return layout(env, {
     title: 'Episodes',
-    description: 'Every episode of Origins: How Leaders Got Their Start.',
+    description: 'Every episode of Origins: Where Leaders Got Their Start.',
     path: '/episodes',
     body: `<section class="wrap page-head stack">
 <div class="kicker">Episodes</div>
@@ -392,7 +392,7 @@ function aboutPage(env) {
     path: '/about',
     body: `<section class="wrap page-head stack">
 <div class="kicker">About the show</div>
-<h1 class="display" style="max-width:900px">Origins: how leaders got their <span class="pink">start.</span></h1>
+<h1 class="display" style="max-width:900px">Origins: where leaders got their <span class="pink">start.</span></h1>
 <p class="lede">Founders and executives in property and technology share how they got their start: the first break, the moves that shaped their careers, and who they’re hiring now.</p>
 </section>
 <section class="wrap" style="padding-bottom:72px"><img class="frame cover" src="/assets/cover.jpg" alt="Origins cover art: a cowboy leaning on a half-chrome horse on a desert road under a pink sky"></section>
