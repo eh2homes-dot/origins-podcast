@@ -1,6 +1,6 @@
 # Origins podcast site
 
-The website for **Origins: How Leaders Got Their Start**.
+The website for **Origins: Where Leaders Got Their Start**.
 
 - `src/worker.js` builds every page and handles the two forms. Episodes come from the beehiiv podcast feed, so publishing an episode in beehiiv creates its page here (within about 10 minutes).
 - `public/` holds the styles, the cover art, and the optional per-episode extras.
