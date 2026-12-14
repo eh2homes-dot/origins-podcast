@@ -12,6 +12,7 @@ The website for **Origins: Where Leaders Got Their Start**, the home of the news
 - `/newsletter` is the newsletter's home page: signup, what is in each issue, and every issue.
 - `/newsletter/<slug>` is one issue, in full. The slug is the same as the end of the issue's beehiiv address. The page is rebuilt from the feed with only plain content kept (text, links, images, YouTube videos), so beehiiv's styling and footer do not carry over. Issue styling lives at the bottom of `public/styles.css` (the `.issue` rules).
 - Each issue page names itself as the original (canonical) address, and `/sitemap.xml` lists every issue and episode.
+- **Saved copies.** Once a day, `.github/workflows/archive-issues.yml` runs `scripts/archive-issues.mjs`, which saves every issue in the feed to `public/data/issues/` and commits any new ones. An issue that later drops out of beehiiv's feed keeps its page here, served from its saved copy, and the pages keep working if the feed is unreachable. Nothing in that folder is ever deleted automatically. To run it by hand: GitHub → Actions → "Save newsletter issues" → Run workflow.
 - The beehiiv site still exists for "read online" links in emails and for unsubscribe and preferences pages.
 
 ### Signup forms

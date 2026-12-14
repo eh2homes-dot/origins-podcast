@@ -1,0 +1,38 @@
+# Saves a permanent copy of every Origins newsletter issue into public/data/issues/.
+# Runs once a day, and can be run by hand from the Actions tab ("Run workflow").
+# When it finds a new or edited issue it commits the files, which republishes the site.
+name: Save newsletter issues
+
+on:
+  schedule:
+    - cron: '23 20 * * *' # every day at 20:23 UTC, a couple of hours after the Wednesday send
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: archive-issues
+  cancel-in-progress: false
+
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Save issues from the feed
+        run: node scripts/archive-issues.mjs
+      - name: Commit new or updated issues
+        run: |
+          git add public/data/issues
+          if git diff --cached --quiet; then
+            echo "No new or changed issues."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Save newsletter issues"
+          git push
