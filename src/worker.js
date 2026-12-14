@@ -125,6 +125,54 @@ async function cachedFeed(ctx, name, feedUrl, parse) {
 
 const getEpisodes = (env, ctx) => cachedFeed(ctx, 'episodes', env.FEED_URL, parseFeed);
 
+// ---------- episode videos ----------
+// Each episode's YouTube video is found automatically: the channel's public feed is read and a
+// video is matched to an episode by title, so nobody pastes links. A youtubeId written in
+// public/data/episodes/<number>.json always wins. The daily job (scripts/archive-videos.mjs)
+// saves each match into that file, so it stays put after the video leaves YouTube's short feed.
+export function parseVideos(xml) {
+  return (xml.match(/<entry[\s>][\s\S]*?<\/entry>/g) || [])
+    .map((entry) => {
+      const href = decodeEntities((entry.match(/<link[^>]*rel="alternate"[^>]*href="([^"]+)"/) || [])[1] || '');
+      return { id: tagText(entry, 'yt:videoId'), title: tagText(entry, 'title'), date: new Date(tagText(entry, 'published')), short: /\/shorts\//.test(href) };
+    })
+    .filter((video) => /^[\w-]{6,20}$/.test(video.id) && video.title);
+}
+
+const plainTitle = (text) => String(text || '').toLowerCase().replace(/&/g, ' and ').replace(/#[\w-]+/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();
+
+// The guest's name from a title in the "[Hook] | Origin Stories: [Name]" format, or ''.
+export function guestFromTitle(title) {
+  const match = String(title || '').match(/origin stor(?:y|ies)\s*[:\-–—]\s*(.+)$/i);
+  return match ? match[1].replace(/\s*[|(].*$/, '').trim() : '';
+}
+
+// The video for an episode: same title, or one title inside the other, or (failing that) the only
+// full-length Origin Stories video that names the same guest. Shorts are never matched.
+export function matchVideo(episode, videos) {
+  const full = (videos || []).filter((video) => !video.short);
+  const want = plainTitle(episode.title);
+  if (!want) return '';
+  const same = full.find((video) => plainTitle(video.title) === want);
+  if (same) return same.id;
+  const inside = full.filter((video) => {
+    const have = plainTitle(video.title);
+    return Math.min(have.length, want.length) >= 20 && (have.includes(want) || want.includes(have));
+  });
+  if (inside.length === 1) return inside[0].id;
+  const guest = plainTitle(guestFromTitle(episode.title));
+  if (guest.length >= 5) {
+    const named = full.filter((video) => { const have = plainTitle(video.title); return have.includes(guest) && have.includes('origin stor'); });
+    if (named.length === 1) return named[0].id;
+  }
+  return '';
+}
+
+function getVideos(env, ctx) {
+  const channel = (String(env.YOUTUBE_URL || '').match(/\/channel\/(UC[\w-]{10,})/) || [])[1];
+  return channel ? cachedFeed(ctx, 'videos', `https://www.youtube.com/feeds/videos.xml?channel_id=${channel}`, parseVideos) : Promise.resolve([]);
+}
+
 // ---------- newsletter issues ----------
 
 // One entry per issue in the beehiiv newsletter feed, newest first.
@@ -403,7 +451,7 @@ const issueRow = (issue) => `<a class="ep-row issue-row" href="/newsletter/${esc
 
 const SHOW_PITCH = 'Founders and executives in property and technology on their first break, the moves that shaped their careers, and who they’re hiring now. Hosted by Evan Howard.';
 
-const ORIGINS_PITCH = 'The weekly newsletter and podcast for the people building property and technology: the best open roles, the biggest moves, and how the industry’s leaders got their start.';
+const ORIGINS_PITCH = 'A weekly newsletter and a podcast for the people building property and technology: the best open roles, the biggest moves, and how the industry’s leaders got their start.';
 
 function homePage(env, episodes, issues) {
   const latestIssue = issues[0];
@@ -598,7 +646,8 @@ function episodePage(env, episodes, ep, extras) {
   const chapters = Array.isArray(extras.chapters) ? extras.chapters : [];
   const notes = Array.isArray(extras.notes) ? extras.notes : [];
   const roles = Array.isArray(extras.roles) ? extras.roles : [];
-  const guest = extras.guest && extras.guest.name ? extras.guest : null;
+  // Guest details come from the episode's data file; without one, the name is read from the title.
+  const guest = extras.guest && extras.guest.name ? extras.guest : guestFromTitle(ep.title) ? { name: guestFromTitle(ep.title) } : null;
 
   const video = youtubeId
     ? `<div class="video frame"><a href="${watchUrl}" data-youtube="${youtubeId}" aria-label="Play episode ${ep.number}: ${esc(ep.title)}"><img src="${esc(poster)}" alt=""><svg aria-hidden="true" width="110" height="110" viewBox="0 0 110 110"><circle cx="55" cy="55" r="52" fill="#151214" stroke="#ff4f96" stroke-width="4"/><path d="M45 34v42l34-21z" fill="#ff4f96"/></svg></a></div>`
@@ -759,7 +808,8 @@ const KIT = {
 
   // Flip to true to show the raw subscriber count next to the rates.
   showSubscriberCount: false,
-  subscriberCount: '69',
+  subscriberCount: '568',
+  subscriberCountAsOf: 'Dec 14, 2026', // the day the subscriber count was pulled (the other numbers keep statsAsOf)
 
   stats: [
     // Each tile names its platform, what is measured, and the period.
@@ -840,7 +890,7 @@ const KIT = {
       name: 'Podcast host-read',
       channel: 'Origins podcast',
       when: 'With each episode',
-      specs: ['Read by Evan, up to 60 seconds', 'Two slots per episode', 'Founding slots open ahead of episode 01'],
+      specs: ['Read by Evan, up to 60 seconds', 'Two slots per episode', 'Founding slots open'],
       price: ''
     },
     {
@@ -885,7 +935,7 @@ const KIT = {
 
 function sponsorPage(env) {
   const stats = [
-    ...(KIT.showSubscriberCount ? [{ value: KIT.subscriberCount, platform: 'Newsletter', label: 'Subscribers', note: `As of ${KIT.statsAsOf}` }] : []),
+    ...(KIT.showSubscriberCount ? [{ value: KIT.subscriberCount, platform: 'Newsletter', label: 'Subscribers', note: `Active email subscribers, as of ${KIT.subscriberCountAsOf}` }] : []),
     ...KIT.stats.filter((s) => s.value)
   ];
   const statTiles = stats
@@ -1248,7 +1298,9 @@ export default {
       const ep = episodes.find((e) => e.number === number);
       if (ep) {
         if (path !== `/episodes/${ep.slug}`) return Response.redirect(new URL(`/episodes/${ep.slug}`, url).toString(), 301);
-        return page(episodePage(env, episodes, ep, await getExtras(env, request, ep.number)));
+        const extras = await getExtras(env, request, ep.number);
+        if (!extras.youtubeId) extras.youtubeId = matchVideo(ep, await getVideos(env, ctx));
+        return page(episodePage(env, episodes, ep, extras));
       }
     }
     return messagePage(env, 404, 'Nothing here.', 'That page does not exist. Head back to the home page.');

@@ -20,8 +20,8 @@
     "FEED_URL": "https://rss.beehiiv.com/podcasts/01a1b24d-e699-76d2-b11c-61513d0343c0.xml",
     "YOUTUBE_URL": "https://www.youtube.com/channel/UCWFJG7mmioLxzvzTFs0_6eA",
     // Fill these in once Spotify and Apple approve the show. Empty = button hidden.
-    "SPOTIFY_URL": "",
-    "APPLE_URL": "",
+    "SPOTIFY_URL": "https://open.spotify.com/show/1etZJMIIUWdQ5eJcG8Evc1",
+    "APPLE_URL": "https://podcasts.apple.com/us/podcast/origins-how-leaders-got-their-start/id6844181929",
     // The site's own address, used for canonical links and the sitemap.
     "SITE_URL": "https://origins.propertyandtechnology.com",
     // beehiiv's copy of the newsletter. Still where "read online" and unsubscribe links go.
@@ -49,8 +49,8 @@
       "SITE_LIVE": "false",
       "FEED_URL": "https://rss.beehiiv.com/podcasts/01a1b24d-e699-76d2-b11c-61513d0343c0.xml",
       "YOUTUBE_URL": "https://www.youtube.com/channel/UCWFJG7mmioLxzvzTFs0_6eA",
-      "SPOTIFY_URL": "",
-      "APPLE_URL": "",
+      "SPOTIFY_URL": "https://open.spotify.com/show/1etZJMIIUWdQ5eJcG8Evc1",
+      "APPLE_URL": "https://podcasts.apple.com/us/podcast/origins-how-leaders-got-their-start/id6844181929",
       "SITE_URL": "https://origins.propertyandtechnology.com",
       "NEWSLETTER_URL": "https://evanprothro-newsletter.beehiiv.com/",
       "NEWSLETTER_FEED_URL": "https://rss.beehiiv.com/feeds/3ocXmSJAcV.xml",
