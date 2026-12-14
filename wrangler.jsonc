@@ -15,8 +15,8 @@
   ],
   "assets": { "directory": "./public", "binding": "ASSETS" },
   "vars": {
-    // Flip to "true" on launch day. While "false", search engines are told not to list the site.
-    "SITE_LIVE": "false",
+    // "true" = live: search engines may list the site. Set to "false" to hide it from them again.
+    "SITE_LIVE": "true",
     "FEED_URL": "https://rss.beehiiv.com/podcasts/01a1b24d-e699-76d2-b11c-61513d0343c0.xml",
     "YOUTUBE_URL": "https://www.youtube.com/channel/UCWFJG7mmioLxzvzTFs0_6eA",
     // Fill these in once Spotify and Apple approve the show. Empty = button hidden.
