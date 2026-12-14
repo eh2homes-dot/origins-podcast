@@ -32,6 +32,10 @@
     // which is NOT stored here: add it in Cloudflare as a secret named BEEHIIV_API_KEY.
     // Until the key is set, the forms send people to beehiiv's subscribe page instead.
     "BEEHIIV_PUBLICATION_ID": "pub_7d384f43-3086-4074-ae4d-c768a2c6e638",
+    // LinkedIn newsletter subscriber count for the sponsor page: the "current" tab of the
+    // "Origins LinkedIn subscribers (live feed)" Google Sheet, published to the web as CSV
+    // (File > Share > Publish to web). Leave empty to show the number written in KIT instead.
+    "LINKEDIN_SUBSCRIBERS_CSV": "https://docs.google.com/spreadsheets/d/e/2PACX-1vTUO9ZnP-2B-UWtNJdAaUUdqKC8wwRbQFTVEig950nrVDc6YN7o7SNYmDLq0-VwvsDBt2lxBc6GcwMV/pub?gid=819324542&single=true&output=csv",
     "JOBS_URL": "https://propertyandtechnologyjobs.com",
     "HUB_URL": "https://propertyandtechnology.com",
     // Airtable base that receives guest nominations and sponsor inquiries.
@@ -55,6 +59,7 @@
       "NEWSLETTER_URL": "https://evanprothro-newsletter.beehiiv.com/",
       "NEWSLETTER_FEED_URL": "https://rss.beehiiv.com/feeds/3ocXmSJAcV.xml",
       "BEEHIIV_PUBLICATION_ID": "",
+      "LINKEDIN_SUBSCRIBERS_CSV": "https://docs.google.com/spreadsheets/d/e/2PACX-1vTUO9ZnP-2B-UWtNJdAaUUdqKC8wwRbQFTVEig950nrVDc6YN7o7SNYmDLq0-VwvsDBt2lxBc6GcwMV/pub?gid=819324542&single=true&output=csv",
       "JOBS_URL": "https://propertyandtechnologyjobs.com",
       "HUB_URL": "https://propertyandtechnology.com",
       "AIRTABLE_BASE_ID": "",
