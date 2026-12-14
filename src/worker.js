@@ -749,21 +749,21 @@ const KIT = {
       title: 'AMH needs national leasing VP + Mesa Resi on the hunt for the GM who will build their talent engine.',
       about: 'A national leasing seat at one of the largest operators, a featured GM of Talent search, founding seats and the week’s moves.',
       date: 'Nov 18, 2026',
-      url: 'https://evanprothro-newsletter.beehiiv.com/p/amhs-national-leasing-vp-and-ironledgers-founding-seats'
+      url: 'https://origins.propertyandtechnology.com/newsletter/amhs-national-leasing-vp-and-ironledgers-founding-seats'
     },
     {
       kind: 'Newsletter issue',
       title: 'Haven wants a founding engineer. SmartRent and Property Meld want marketing leaders.',
       about: 'Founding and leadership roles at three proptech companies, plus board and executive appointments.',
       date: 'Nov 4, 2026',
-      url: 'https://evanprothro-newsletter.beehiiv.com/p/haven-wants-a-founding-engineer-smartrent-and-property-meld-want-marketing-leaders'
+      url: 'https://origins.propertyandtechnology.com/newsletter/haven-wants-a-founding-engineer-smartrent-and-property-meld-want-marketing-leaders'
     },
     {
       kind: 'Newsletter issue',
       title: 'Eli Wachs wants his first partnerships lead @ Footprint. Craig Robinson, new Roofstock CEO + Todd Jable is COO at Related Affordable',
       about: 'A founder hiring his first partnerships lead, two executive moves, and the week’s open roles.',
       date: 'Oct 21, 2026',
-      url: 'https://evanprothro-newsletter.beehiiv.com/p/eli-wachs-wants-his-first-partnerships-lead-footprint-craig-robinson-is-new-roofstock-ceo-and-todd-j'
+      url: 'https://origins.propertyandtechnology.com/newsletter/eli-wachs-wants-his-first-partnerships-lead-footprint-craig-robinson-is-new-roofstock-ceo-and-todd-j'
     }
   ],
 
@@ -910,7 +910,7 @@ ${sampleHref ? `<div class="row" style="align-items:center;gap:12px 20px"><a cla
     .join('');
 
   const email = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(env.CONTACT_EMAIL || '') ? env.CONTACT_EMAIL : '';
-  const channels = [[safeUrl(env.NEWSLETTER_URL), 'Origins newsletter'], ['https://www.linkedin.com/in/evanprothrohoward', 'Evan on LinkedIn'], [safeUrl(env.YOUTUBE_URL), 'YouTube']]
+  const channels = [['/newsletter', 'Origins newsletter'], ['https://www.linkedin.com/in/evanprothrohoward', 'Evan on LinkedIn'], [safeUrl(env.YOUTUBE_URL), 'YouTube']]
     .filter(([url]) => url)
     .map(([url, label]) => `<a href="${esc(url)}">${label}</a>`)
     .join('');
