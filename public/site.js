@@ -1,4 +1,4 @@
-// Sends the guest and sponsor forms without a page reload.
+// Sends the guest, sponsor and newsletter signup forms without a page reload.
 document.querySelectorAll('form[data-api]').forEach(function (form) {
   form.addEventListener('submit', async function (event) {
     event.preventDefault();
@@ -14,6 +14,8 @@ document.querySelectorAll('form[data-api]').forEach(function (form) {
       });
       var data = await res.json();
       if (!res.ok) throw new Error(data.error);
+      // The newsletter signup can hand the visitor to beehiiv to finish subscribing.
+      if (data.redirect) { window.location.href = data.redirect; return; }
       form.reset();
       status.textContent = data.message;
     } catch (err) {

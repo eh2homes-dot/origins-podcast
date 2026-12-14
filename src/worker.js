@@ -1,7 +1,9 @@
-// Origins podcast site.
-// Every page is built here from two sources:
-//   1. The beehiiv podcast feed (FEED_URL): title, description, date, audio, runtime.
-//   2. Optional per-episode extras in public/data/episodes/<number>.json:
+// Origins site: the home of the Origins newsletter and podcast.
+// Every page is built here from three sources:
+//   1. The beehiiv newsletter feed (NEWSLETTER_FEED_URL): every issue, in full.
+//      Each issue gets its own page at /newsletter/<slug>.
+//   2. The beehiiv podcast feed (FEED_URL): title, description, date, audio, runtime.
+//   3. Optional per-episode extras in public/data/episodes/<number>.json:
 //      YouTube video, chapters, guest, show notes, transcript, roles.
 // Settings (links, feed address, launch switch) live in wrangler.jsonc.
 
@@ -96,27 +98,139 @@ export function parseFeed(xml) {
   return episodes.reverse(); // newest first
 }
 
-async function getEpisodes(env, ctx) {
+// Fetches a feed, parses it, and keeps the result for FEED_CACHE_SECONDS.
+async function cachedFeed(ctx, name, feedUrl, parse) {
   const cache = typeof caches !== 'undefined' ? caches.default : null;
-  const cacheKey = new Request('https://feed-cache.internal/episodes');
+  const cacheKey = new Request(`https://feed-cache.internal/${name}`);
+  const revive = (rows) => rows.map((row) => ({ ...row, date: new Date(row.date) }));
   if (cache) {
     const hit = await cache.match(cacheKey);
-    if (hit) return (await hit.json()).map((ep) => ({ ...ep, date: new Date(ep.date) }));
+    if (hit) return revive(await hit.json());
   }
-  let episodes = [];
+  let rows = [];
   try {
-    const res = await fetch(env.FEED_URL, { headers: { 'user-agent': 'origins-podcast-site' } });
-    if (res.ok) episodes = parseFeed(await res.text());
+    const res = await fetch(feedUrl, { headers: { 'user-agent': 'origins-site' } });
+    if (res.ok) rows = parse(await res.text());
   } catch (err) {
-    console.log('Feed fetch failed:', err.message);
+    console.log(`Feed fetch failed (${name}):`, err.message);
   }
-  if (cache && episodes.length) {
-    const stored = new Response(JSON.stringify(episodes), {
+  if (cache && rows.length) {
+    const stored = new Response(JSON.stringify(rows), {
       headers: { 'content-type': 'application/json', 'cache-control': `max-age=${FEED_CACHE_SECONDS}` }
     });
     ctx.waitUntil(cache.put(cacheKey, stored));
   }
-  return episodes;
+  return rows;
+}
+
+const getEpisodes = (env, ctx) => cachedFeed(ctx, 'episodes', env.FEED_URL, parseFeed);
+
+// ---------- newsletter issues ----------
+
+// One entry per issue in the beehiiv newsletter feed, newest first.
+// The slug is the last part of the issue's beehiiv address, so the two addresses match.
+export function parseIssues(xml) {
+  const items = xml.match(/<item[\s>][\s\S]*?<\/item>/gi) || [];
+  return items
+    .map((item) => {
+      const title = tagText(item, 'title');
+      const link = safeUrl(tagText(item, 'link'));
+      const fromLink = link.match(/\/p\/([a-z0-9][a-z0-9-]*)\/?(?:[?#].*)?$/i);
+      return {
+        title,
+        summary: toParagraphs(tagText(item, 'description')).join(' '),
+        link,
+        slug: fromLink ? fromLink[1].toLowerCase() : slugify(title),
+        date: new Date(tagText(item, 'pubDate')),
+        html: tagText(item, 'content:encoded')
+      };
+    })
+    .filter((issue) => issue.title && issue.slug && issue.html)
+    .sort((a, b) => b.date - a.date);
+}
+
+const getIssues = (env, ctx) =>
+  safeUrl(env.NEWSLETTER_FEED_URL) ? cachedFeed(ctx, 'issues', env.NEWSLETTER_FEED_URL, parseIssues) : Promise.resolve([]);
+
+// An issue arrives as beehiiv's HTML. Before it goes on a page it is rebuilt from a short list
+// of allowed tags and attributes: scripts, styles, forms, inline styling and beehiiv's footer are
+// dropped, links back to the beehiiv copy of an issue are pointed at this site, and beehiiv's
+// class names get a "bh-" prefix so they cannot collide with the site's own (styles.css).
+const ISSUE_TAGS = new Set(['div', 'p', 'h2', 'h3', 'h4', 'ul', 'ol', 'li', 'a', 'b', 'strong', 'i', 'em', 'u', 's', 'span', 'br', 'hr', 'img', 'blockquote', 'figure', 'figcaption', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'iframe', 'sup', 'sub', 'code', 'pre']);
+const ISSUE_DROP = new Set(['style', 'script', 'noscript', 'template', 'form', 'input', 'button', 'select', 'option', 'textarea', 'object', 'embed', 'svg', 'math', 'video', 'audio', 'source', 'link', 'meta', 'base', 'title', 'head']);
+const ISSUE_CLASS = /^(?:bh__|button|image|section|blockquote|content_break|embed|youtube_embed|heading|paragraph|link)[\w-]*$/;
+const RESERVED_IDS = new Set(['main', 'subscribe', 'issues', 'listen']);
+
+function issueLink(env, href) {
+  const url = safeUrl(href);
+  if (!url) return '';
+  const home = safeUrl(env.NEWSLETTER_URL);
+  if (home && url.startsWith(home)) {
+    const post = url.slice(home.length).match(/^p\/([a-z0-9][a-z0-9-]*)\/?(?:[?#]|$)/i);
+    if (post) return `/newsletter/${post[1].toLowerCase()}`;
+    if (/^subscribe\b/i.test(url.slice(home.length))) return '/newsletter#subscribe';
+  }
+  return url;
+}
+
+export async function cleanIssueHtml(env, html) {
+  const rewriter = new HTMLRewriter()
+    .onDocument({ comments: (c) => c.remove(), doctype: (d) => d.remove && d.remove() })
+    .on('*', {
+      comments: (c) => c.remove(),
+      element(el) {
+        let tag = el.tagName.toLowerCase();
+        const attr = (name) => el.getAttribute(name) || '';
+        if (ISSUE_DROP.has(tag) || /beehiiv__footer/.test(attr('class'))) return el.remove();
+        if (tag === 'h1') tag = el.tagName = 'h2'; // the page already has its own h1
+        if (!ISSUE_TAGS.has(tag)) return el.removeAndKeepContent();
+
+        const keep = {};
+        const classes = attr('class').split(/\s+/).filter((c) => ISSUE_CLASS.test(c)).map((c) => `bh-${c}`);
+        if (classes.length) keep.class = classes.join(' ');
+
+        if (tag === 'a') {
+          const href = attr('href').trim();
+          if (/^#[\w-]+$/.test(href)) keep.href = href;
+          else {
+            const url = issueLink(env, href);
+            if (url) {
+              keep.href = url;
+              if (!url.startsWith('/')) { keep.target = '_blank'; keep.rel = 'noopener'; }
+            }
+          }
+        } else if (tag === 'img') {
+          const src = attr('src').trim();
+          if (!/^https:\/\//i.test(src)) return el.remove();
+          keep.src = src;
+          keep.alt = attr('alt');
+          keep.loading = 'lazy';
+        } else if (tag === 'iframe') {
+          const video = attr('src').match(/^https:\/\/www\.youtube(?:-nocookie)?\.com\/embed\/([\w-]{6,20})/);
+          if (!video) return el.remove();
+          keep.src = `https://www.youtube-nocookie.com/embed/${video[1]}`;
+          keep.title = 'Video';
+          keep.loading = 'lazy';
+          keep.allow = 'accelerometer; encrypted-media; picture-in-picture; fullscreen';
+          keep.allowfullscreen = '';
+        } else if (tag === 'blockquote' && /\btwitter-tweet\b/.test(attr('class'))) {
+          // An embedded post from X. The feed only carries a link; X's own script (added to the
+          // page by issuePage) swaps it for the full post. Without the script it stays a link.
+          keep.class = 'twitter-tweet';
+          keep['data-theme'] = 'dark';
+          keep['data-dnt'] = 'true';
+        } else if (tag === 'td' || tag === 'th') {
+          for (const span of ['colspan', 'rowspan']) if (/^\d{1,2}$/.test(attr(span))) keep[span] = attr(span);
+        } else if (/^h[2-4]$/.test(tag)) {
+          const id = attr('id');
+          if (/^[a-z0-9][\w-]*$/i.test(id) && !RESERVED_IDS.has(id)) keep.id = id;
+        }
+
+        for (const [name] of [...el.attributes]) el.removeAttribute(name);
+        for (const [name, value] of Object.entries(keep)) el.setAttribute(name, value);
+      }
+    });
+  return rewriter.transform(new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8' } })).text();
 }
 
 // Per-episode extras: public/data/episodes/<number>.json. Missing file = no extras.
@@ -149,9 +263,10 @@ function listenButtons(env, { primary = true } = {}) {
 
 // theme: 'retro' switches on the retro game look (public/retro.css). Only /sponsor uses it.
 // status: short lines for the strip under the retro header.
-function layout(env, { title, description, path, body, image, theme = '', status = [] }) {
+// canonical: the page's own path, for pages search engines should treat as the original.
+function layout(env, { title, description, path, body, image, theme = '', status = [], canonical = '', head = '' }) {
   const retro = theme === 'retro';
-  const nav = [['/episodes', 'Episodes'], ['/about', 'About'], ['/guest', 'Be a guest'], ['/sponsor', 'Sponsor']]
+  const nav = [['/newsletter', 'Newsletter'], ['/episodes', 'Podcast'], ['/about', 'About'], ['/guest', 'Be a guest'], ['/sponsor', 'Sponsor']]
     .map(([href, label]) => `<a href="${href}"${path.startsWith(href) ? ' aria-current="page"' : ''}>${label}</a>`)
     .join('');
   const footLinks = (pairs) => pairs.filter(([url]) => url).map(([url, label]) => `<a href="${esc(url)}">${label}</a>`).join('');
@@ -164,12 +279,17 @@ function layout(env, { title, description, path, body, image, theme = '', status
 <title>${esc(fullTitle)}</title>
 <meta name="description" content="${esc(description)}">
 <meta name="theme-color" content="#151214">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="32x32 48x48">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <meta property="og:title" content="${esc(fullTitle)}">
 <meta property="og:description" content="${esc(description)}">
 <meta property="og:image" content="${esc(image || '/assets/cover.jpg')}">
 <meta name="twitter:card" content="summary_large_image">
 ${env.SITE_LIVE === 'true' ? '' : '<meta name="robots" content="noindex, nofollow">'}
-<link rel="alternate" type="application/rss+xml" title="Origins podcast" href="${esc(env.FEED_URL)}">
+${canonical && safeUrl(env.SITE_URL) ? `<link rel="canonical" href="${esc(safeUrl(env.SITE_URL).replace(/\/+$/, '') + canonical)}">` : ''}
+${safeUrl(env.NEWSLETTER_FEED_URL) ? `<link rel="alternate" type="application/rss+xml" title="Origins newsletter" href="${esc(safeUrl(env.NEWSLETTER_FEED_URL))}">` : ''}
+<link rel="alternate" type="application/rss+xml" title="Origins podcast" href="${esc(env.FEED_URL)}">${head}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Grotesk:wght@400;500;700&family=Yellowtail&display=swap">
@@ -179,7 +299,7 @@ ${env.SITE_LIVE === 'true' ? '' : '<meta name="robots" content="noindex, nofollo
 <a class="skip" href="#main">Skip to content</a>
 ${retro ? '<header class="retro-head"><div class="wrap site-head">' : '<header class="wrap site-head">'}
 <a class="logo" href="/" aria-label="Origins home">Origins</a>
-<nav aria-label="Main">${nav}<a class="btn btn-mint" href="/#listen">Listen</a></nav>
+<nav aria-label="Main">${nav}<a class="btn btn-mint" href="/newsletter#subscribe">Subscribe</a></nav>
 ${retro ? `</div>${status.length ? `<div class="retro-status"><div class="wrap">${status.map((line) => `<span>${esc(line)}</span>`).join('')}</div></div>` : ''}` : ''}</header>
 <main id="main">
 ${body}
@@ -191,9 +311,9 @@ ${body}
 <div class="muted">Where Leaders Got Their Start. A Property and Technology production.</div>
 </div>
 <div class="cols">
-<div class="col"><b>The show</b><a href="/episodes">Episodes</a><a href="/about">About</a><a href="/guest">Be a guest</a><a href="/sponsor">Sponsor</a></div>
+<div class="col"><b>Origins</b><a href="/newsletter">Newsletter</a><a href="/episodes">Podcast</a><a href="/about">About</a><a href="/guest">Be a guest</a><a href="/sponsor">Sponsor</a></div>
 <div class="col"><b>Listen</b>${footLinks([[safeUrl(env.YOUTUBE_URL), 'YouTube'], [safeUrl(env.SPOTIFY_URL), 'Spotify'], [safeUrl(env.APPLE_URL), 'Apple Podcasts'], [safeUrl(env.FEED_URL), 'RSS feed']])}</div>
-<div class="col"><b>More</b>${footLinks([[safeUrl(env.NEWSLETTER_URL), 'Origins newsletter'], [safeUrl(env.JOBS_URL), 'Job board'], [safeUrl(env.HUB_URL), 'Property and Technology']])}</div>
+<div class="col"><b>More</b>${footLinks([[safeUrl(env.JOBS_URL), 'Job board'], [safeUrl(env.HUB_URL), 'Property and Technology'], ['https://www.linkedin.com/in/evanprothrohoward', 'Evan on LinkedIn']])}</div>
 </div>
 </div>${retro ? '\n<div class="retro-credits"><div class="wrap"><span>Origins: Where Leaders Got Their Start</span><span>A Property and Technology production</span><span>Continue? Every other Wednesday</span></div></div>' : ''}
 </footer>
@@ -211,80 +331,202 @@ const episodeRow = (ep) => `<a class="ep-row" href="/episodes/${esc(ep.slug)}">
 <span class="muted">${esc([formatDate(ep.date), ep.runtime].filter(Boolean).join(' · '))}</span>
 </a>`;
 
+// Hidden field real people never fill in; bots do. The id keeps it unique when a page has two forms.
+const honeypot = (id) => `<div class="hp" aria-hidden="true"><label for="${id}">Leave this empty</label><input id="${id}" name="website2" type="text" tabindex="-1" autocomplete="off"></div>`;
+
+// The email signup. Posts to /api/subscribe, which adds the address to beehiiv.
+const subscribeForm = (id, { button = 'btn btn-pink', note = 'Free. One email a week. Unsubscribe anytime.' } = {}) => `<form class="subscribe stack" style="gap:10px" action="/api/subscribe" method="post" data-api>
+<label for="${id}">Email address</label>
+<div class="row"><input id="${id}" name="email" type="email" required placeholder="you@company.com" autocomplete="email"><button class="${button}" type="submit">Subscribe free</button></div>
+${honeypot(`${id}-hp`)}
+<p class="hint" role="status" aria-live="polite" style="margin:0">${note}</p>
+</form>`;
+
 const newsletterCta = (env) => `<section class="wrap" style="padding-top:56px;padding-bottom:32px">
 <div class="cta">
 <div class="stack" style="gap:10px">
-<h2 class="display">Get the roles before the roundup</h2>
-<p>The Origins newsletter sends the best open roles in property and technology every week. The podcast only has time for a few.</p>
+<h2 class="display">Get Origins every Wednesday</h2>
+<p>The best open roles in property and technology, who moved this week, and the founders making their first hires.</p>
 <a href="${esc(safeUrl(env.JOBS_URL))}">Browse the job board</a>
 </div>
-<form class="stack" style="gap:10px" action="${esc(safeUrl(env.NEWSLETTER_URL))}subscribe" method="get">
-<label for="nl-email">Email address</label>
-<div class="row"><input id="nl-email" name="email" type="email" required placeholder="you@company.com" autocomplete="email"><button class="btn btn-ink" type="submit">Subscribe</button></div>
-</form>
+${subscribeForm('cta-email', { button: 'btn btn-ink' })}
 </div>
 </section>`;
+
+const issueRow = (issue) => `<a class="ep-row issue-row" href="/newsletter/${esc(issue.slug)}">
+<span class="issue-date">${esc(formatDate(issue.date))}</span>
+<span class="ep-main"><span class="ep-title">${esc(issue.title)}</span>${issue.summary ? `<span class="muted">${esc(issue.summary)}</span>` : ''}</span>
+</a>`;
 
 // ---------- pages ----------
 
 const SHOW_PITCH = 'Founders and executives in property and technology on their first break, the moves that shaped their careers, and who they’re hiring now. Hosted by Evan Howard.';
 
-function homePage(env, episodes) {
-  const latest = episodes[0];
-  const latestBand = latest
+const ORIGINS_PITCH = 'The weekly newsletter and podcast for the people building property and technology: the best open roles, the biggest moves, and how the industry’s leaders got their start.';
+
+function homePage(env, episodes, issues) {
+  const latestIssue = issues[0];
+  const issueBand = latestIssue
     ? `<section class="band"><div class="wrap">
-<a href="/episodes/${esc(latest.slug)}" aria-label="Watch ${esc(latest.title)}"><img class="frame cover" style="aspect-ratio:16/9;border-color:#151214" src="${esc(latest.image || '/assets/cover.jpg')}" alt=""></a>
 <div class="stack" style="gap:14px">
-<div class="kicker">Latest episode · EP. ${pad2(latest.number)}${latest.date && !isNaN(latest.date) ? ' · ' + esc(formatDate(latest.date)) : ''}${latest.runtime ? ' · ' + esc(latest.runtime) : ''}</div>
-<h2 class="display" style="font-size:clamp(34px,4.4vw,48px)">${esc(latest.title)}</h2>
-<p style="margin:0">${esc(latest.summary)}</p>
-<div class="row"><a class="btn btn-ink" href="/episodes/${esc(latest.slug)}">Watch the episode</a></div>
+<div class="kicker">Latest issue · ${esc(formatDate(latestIssue.date))}</div>
+<h2 class="display" style="font-size:clamp(30px,3.8vw,44px)">${esc(latestIssue.title)}</h2>
+${latestIssue.summary ? `<p style="margin:0">${esc(latestIssue.summary)}</p>` : ''}
+<div class="row"><a class="btn btn-ink" href="/newsletter/${esc(latestIssue.slug)}">Read the issue</a><a href="/newsletter#issues">Every issue</a></div>
 </div>
 </div></section>`
-    : `<section class="band"><div class="wrap">
-<div class="stack" style="gap:14px">
-<div class="kicker">Coming soon</div>
-<h2 class="display" style="font-size:clamp(34px,4.4vw,48px)">Episode 01 is on the way</h2>
-<p style="margin:0">New episodes every other Wednesday. Get the Origins newsletter and you will hear about the first one the day it drops.</p>
-<div class="row"><a class="btn btn-ink" href="${esc(safeUrl(env.NEWSLETTER_URL))}">Get the newsletter</a></div>
-</div>
-</div></section>`;
+    : '';
 
-  const list = episodes.length
-    ? episodes.slice(0, 5).map(episodeRow).join('')
-    : '<p class="soft">No episodes yet. The first one is being recorded.</p>';
+  const moreIssues = issues.slice(1, 5);
+  const issueList = moreIssues.length
+    ? `<section class="wrap section">
+<div class="section-head"><h2 class="display">Recent issues</h2><a href="/newsletter#issues"><b>All issues</b></a></div>
+${moreIssues.map(issueRow).join('')}
+</section>`
+    : '';
+
+  const latest = episodes[0];
+  const latestEpisode = latest
+    ? `<div class="hero" style="padding-top:8px;padding-bottom:40px">
+<div><a href="/episodes/${esc(latest.slug)}" aria-label="Watch ${esc(latest.title)}"><img class="frame cover" style="aspect-ratio:16/9" src="${esc(latest.image || '/assets/cover.jpg')}" alt=""></a></div>
+<div class="stack" style="gap:14px">
+<div class="kicker">Latest episode · EP. ${pad2(latest.number)}${latest.date && !isNaN(latest.date) ? ' · ' + esc(formatDate(latest.date)) : ''}${latest.runtime ? ' · ' + esc(latest.runtime) : ''}</div>
+<h3 class="display" style="font-size:clamp(30px,3.6vw,42px)">${esc(latest.title)}</h3>
+<p class="soft" style="margin:0">${esc(latest.summary)}</p>
+<div class="row"><a class="btn btn-mint" href="/episodes/${esc(latest.slug)}">Watch the episode</a></div>
+</div>
+</div>`
+    : '<p class="soft">Episode 01 is on the way. Subscribe to the newsletter and you will hear about it the day it drops.</p>';
+
+  const list = episodes.length > 1 ? episodes.slice(0, 5).map(episodeRow).join('') : '';
 
   return layout(env, {
     title: '',
-    description: SHOW_PITCH,
+    description: ORIGINS_PITCH,
     path: '/',
+    canonical: '/',
     body: `<section class="wrap hero">
 <div class="stack" style="gap:24px">
-<div class="kicker">The podcast · Every other Wednesday</div>
+<div class="kicker">Newsletter · Podcast · Property and technology</div>
 <h1 class="display">Where leaders got their <span class="pink">start.</span></h1>
-<p class="lede" style="max-width:520px">${SHOW_PITCH}</p>
-<div class="row" id="listen">${listenButtons(env)}</div>
+<p class="lede" style="max-width:540px">${ORIGINS_PITCH} By Evan Howard.</p>
+<div id="subscribe" style="max-width:540px">${subscribeForm('hero-email')}</div>
 </div>
 <div><img class="frame cover" src="/assets/cover.jpg" alt="Origins cover art: a cowboy leaning on a half-chrome horse on a desert road under a pink sky, beside a neon Origins sign"></div>
 </section>
-${latestBand}
-<section class="wrap section stack" style="gap:32px">
-<h2 class="display">Every episode, three things</h2>
-<div class="cards">
-<div class="card"><div class="num">01</div><h3>The first break</h3><p>Where it started: the first job, the first deal, the person who took a chance.</p></div>
-<div class="card"><div class="num">02</div><h3>The moves that mattered</h3><p>The handful of decisions that changed the path, told by the person who made them.</p></div>
-<div class="card"><div class="num">03</div><h3>Who’s hiring now</h3><p>A quick roundup of the best open roles from the Origins newsletter closes every show.</p></div>
-</div>
-</section>
-<section class="wrap section">
-<div class="section-head"><h2 class="display">Episodes</h2>${episodes.length > 5 ? '<a href="/episodes"><b>All episodes</b></a>' : ''}</div>
-${list}
+${issueBand}
+${issueList}
+<section class="wrap section stack" style="gap:28px">
+<div class="section-head" style="margin-bottom:0"><div class="stack" style="gap:8px"><div class="kicker">The podcast</div><h2 class="display">Origin stories, told by the people who lived them</h2></div>${episodes.length > 5 ? '<a href="/episodes"><b>All episodes</b></a>' : ''}</div>
+<p class="lede">${SHOW_PITCH}</p>
+<div class="row" id="listen">${listenButtons(env)}</div>
+${latestEpisode}
+${list ? `<div>${list}</div>` : ''}
 </section>
 ${newsletterCta(env)}
 <section class="wrap cards" style="padding-top:32px">
 <div class="card" style="padding:36px;gap:14px"><h2 class="display" style="font-size:36px">Be a guest</h2><p>Built or led something in property and technology? Tell us how you got your start, or nominate someone whose story should be heard.</p><a class="btn btn-mint" href="/guest">Nominate a guest</a></div>
-<div class="card" style="padding:36px;gap:14px"><h2 class="display" style="font-size:36px">Sponsor the show</h2><p>Put your company in front of the founders, executives and operators who listen.</p><a class="btn" href="/sponsor">See the media kit</a></div>
+<div class="card" style="padding:36px;gap:14px"><h2 class="display" style="font-size:36px">Sponsor Origins</h2><p>Put your company in front of the founders, executives and operators who read and listen.</p><a class="btn" href="/sponsor">See the media kit</a></div>
 </section>`
+  });
+}
+
+// ---------- newsletter pages ----------
+
+function newsletterPage(env, issues) {
+  const email = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(env.CONTACT_EMAIL || '') ? env.CONTACT_EMAIL : '';
+  const follow = [['https://www.linkedin.com/in/evanprothrohoward', 'LinkedIn'], [safeUrl(env.YOUTUBE_URL), 'YouTube'], ['https://x.com/evanprothro_', 'X']]
+    .filter(([url]) => url)
+    .map(([url, label]) => `<a class="btn" href="${esc(url)}">${label}</a>`)
+    .join('');
+  return layout(env, {
+    title: 'Newsletter',
+    description: 'Origins is the weekly newsletter for property and technology: the best open roles, who moved, and the founders making their first hires. Every Wednesday.',
+    path: '/newsletter',
+    canonical: '/newsletter',
+    body: `<section class="wrap hero" style="align-items:flex-start;padding-bottom:56px">
+<div class="stack" style="gap:22px;flex:999 1 480px">
+<div class="kicker">The newsletter · Every Wednesday</div>
+<h1 class="display">Who’s hiring. Who moved. Who’s <span class="pink">next.</span></h1>
+<p class="lede">Once a week, I send the best open roles in property and technology, the executive moves worth knowing about, and the founders making their first hires.</p>
+<div class="row"><a class="btn btn-pink" href="#subscribe">Subscribe free</a><a href="#issues" style="font-weight:700;padding:14px 8px">Read past issues</a></div>
+</div>
+<div class="formbox" id="subscribe" style="flex:1 1 360px">
+<h2 class="display" style="font-size:32px">Subscribe free</h2>
+${subscribeForm('nl-email')}
+</div>
+</section>
+
+<section class="wrap section stack" style="gap:28px">
+<h2 class="display">In every issue</h2>
+<div class="cards cards-two">
+<div class="card"><div class="num">01</div><h3>The roles</h3><p>Leadership and go-to-market openings at operators and proptech companies, picked by hand each week.</p></div>
+<div class="card"><div class="num">02</div><h3>Who moved</h3><p>New CEOs, board seats and executive hires, with a line on why each one matters.</p></div>
+<div class="card"><div class="num">03</div><h3>Stage zero</h3><p>Founders making their first hires, and the founding seats they are trying to fill.</p></div>
+<div class="card"><div class="num">04</div><h3>On the road</h3><p>The events worth your time over the next few weeks, plus a few good reads.</p></div>
+</div>
+</section>
+
+<section class="wrap section" id="issues">
+<div class="section-head"><h2 class="display">Every issue</h2></div>
+${issues.length ? issues.map(issueRow).join('') : `<p class="soft">Issues are loading. In the meantime you can <a href="${esc(safeUrl(env.NEWSLETTER_URL))}">read them here</a>.</p>`}
+</section>
+
+<section class="wrap cards cards-two" style="padding-top:56px">
+<div class="card" style="padding:36px;gap:14px"><h2 class="display" style="font-size:36px">Hiring, or made a move?</h2><p>Send the role or the announcement and it will be considered for the next issue.</p>${email ? `<a class="btn btn-mint" href="mailto:${esc(email)}?subject=${encodeURIComponent('For Origins')}">Send your news</a>` : ''}</div>
+<div class="card" style="padding:36px;gap:14px"><h2 class="display" style="font-size:36px">Sponsor Origins</h2><p>Put your company in front of the founders, executives and operators who read every week.</p><a class="btn" href="/sponsor">See the media kit</a></div>
+</section>
+
+${newsletterCta(env)}
+
+<section class="wrap section stack" style="gap:20px">
+<div class="kicker">Beyond the inbox</div>
+<h2 class="display">Follow along elsewhere</h2>
+<div class="row">${follow}<a href="/episodes" style="font-weight:700;padding:14px 8px">Watch the podcast</a></div>
+</section>`
+  });
+}
+
+async function issuePage(env, issues, issue) {
+  const index = issues.indexOf(issue);
+  const newer = issues[index - 1];
+  const older = issues[index + 1];
+  const site = (safeUrl(env.SITE_URL) || '').replace(/\/+$/, '');
+  const firstImage = (issue.html.match(/<img[^>]*\ssrc="(https:\/\/[^"]+)"/i) || [])[1];
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'NewsArticle',
+    headline: issue.title.slice(0, 110),
+    description: issue.summary,
+    datePublished: !isNaN(issue.date) ? issue.date.toISOString() : undefined,
+    author: { '@type': 'Person', name: 'Evan Howard', url: 'https://www.linkedin.com/in/evanprothrohoward' },
+    publisher: { '@type': 'Organization', name: 'Origins' },
+    mainEntityOfPage: site ? `${site}/newsletter/${issue.slug}` : undefined
+  };
+  const content = await cleanIssueHtml(env, issue.html);
+  const hasPost = content.includes('class="twitter-tweet"');
+  return layout(env, {
+    title: issue.title,
+    description: (issue.summary || issue.title).slice(0, 200),
+    path: '/newsletter',
+    canonical: `/newsletter/${issue.slug}`,
+    image: firstImage ? decodeEntities(firstImage) : '',
+    head: `\n<meta property="og:type" content="article">\n<script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, '\\u003c')}</script>${hasPost ? '\n<script async src="https://platform.twitter.com/widgets.js" charset="utf-8"></script>' : ''}`,
+    body: `<article>
+<header class="wrap issue-wrap stack" style="padding-top:16px;padding-bottom:32px">
+<nav aria-label="Breadcrumb" class="muted"><a href="/newsletter">Newsletter</a> / ${esc(formatDate(issue.date))}</nav>
+<div class="kicker">Origins newsletter · ${esc(formatDate(issue.date))}</div>
+<h1 class="display" style="font-size:clamp(34px,4.6vw,60px)">${esc(issue.title)}</h1>
+${issue.summary ? `<p class="lede">${esc(issue.summary)}</p>` : ''}
+<div class="muted">By Evan Howard</div>
+</header>
+<div class="wrap issue-wrap"><div class="issue">${content}</div></div>
+</article>
+${newsletterCta(env)}
+<section class="pager" style="margin-top:32px"><div class="wrap">
+${older ? `<a href="/newsletter/${esc(older.slug)}">Older · ${esc(formatDate(older.date))}</a>` : '<a href="/newsletter#issues">All issues</a>'}
+${newer ? `<a href="/newsletter/${esc(newer.slug)}">Newer · ${esc(formatDate(newer.date))}</a>` : '<a href="/newsletter#issues">All issues</a>'}
+</div></section>`
   });
 }
 
@@ -415,8 +657,8 @@ function aboutPage(env) {
 </div>
 </div></section>
 <section class="wrap section stack" style="gap:28px">
-<h2 class="display">New episodes every other Wednesday</h2>
-<div class="row">${listenButtons(env)}<a href="${esc(safeUrl(env.NEWSLETTER_URL))}" style="font-weight:700;padding:14px 8px">Get the Origins newsletter</a></div>
+<h2 class="display">Watch, listen and read</h2>
+<div class="row">${listenButtons(env)}<a href="/newsletter" style="font-weight:700;padding:14px 8px">Get the Origins newsletter</a></div>
 </section>`
   });
 }
@@ -428,8 +670,7 @@ const field = (id, label, { type = 'text', placeholder = '', hint = '', area = f
       : `<input id="${id}" name="${id}" type="${type}" maxlength="300" placeholder="${placeholder}"${required ? ' required' : ''}${autocomplete ? ` autocomplete="${autocomplete}"` : ''}>`
   }</div>`;
 
-// Hidden field real people never fill in; bots do.
-const HONEYPOT = '<div class="hp" aria-hidden="true"><label for="website2">Leave this empty</label><input id="website2" name="website2" type="text" tabindex="-1" autocomplete="off"></div>';
+const HONEYPOT = honeypot('website2');
 
 function guestPage(env) {
   return layout(env, {
@@ -765,7 +1006,7 @@ function messagePage(env, status, heading, text) {
     title: heading,
     description: text,
     path: '',
-    body: `<section class="wrap page-head stack" style="padding-bottom:120px"><h1 class="display">${esc(heading)}</h1><p class="lede">${esc(text)}</p><div class="row"><a class="btn btn-mint" href="/">Back to the show</a></div></section>`
+    body: `<section class="wrap page-head stack" style="padding-bottom:120px"><h1 class="display">${esc(heading)}</h1><p class="lede">${esc(text)}</p><div class="row"><a class="btn btn-mint" href="/">Back to Origins</a></div></section>`
   }), status);
 }
 
@@ -838,6 +1079,76 @@ async function handleForm(request, env, kind) {
   return reply(200, form.thanks);
 }
 
+// Newsletter signup. With BEEHIIV_API_KEY (a Cloudflare secret) and BEEHIIV_PUBLICATION_ID set,
+// the address is added to beehiiv right here. Without them, or if beehiiv says no, the visitor
+// is handed to beehiiv's own subscribe page with the address filled in, so a signup is never lost.
+async function handleSubscribe(request, env) {
+  const wantsJson = (request.headers.get('accept') || '').includes('application/json');
+  const reply = (status, text) =>
+    wantsJson
+      ? Response.json(status < 400 ? { message: text } : { error: text }, { status })
+      : messagePage(env, status, status < 400 ? 'You’re in.' : 'That did not go through.', text);
+
+  let data = {};
+  try {
+    data = (request.headers.get('content-type') || '').includes('application/json')
+      ? await request.json()
+      : Object.fromEntries(await request.formData());
+  } catch {
+    return reply(400, 'We could not read that form. Please try again.');
+  }
+  const thanks = 'You’re in. Look for a welcome email, then Origins every Wednesday.';
+  if (data.website2) return reply(200, thanks); // bot filled the hidden field: pretend it worked
+
+  const email = String(data.email ?? '').trim().slice(0, 254);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return reply(400, 'That email address does not look right.');
+
+  const handOff = () => {
+    const home = safeUrl(env.NEWSLETTER_URL);
+    if (!home) return reply(503, `We could not sign you up just now. Please email ${env.CONTACT_EMAIL} instead.`);
+    const target = `${home.replace(/\/+$/, '')}/subscribe?email=${encodeURIComponent(email)}`;
+    return wantsJson ? Response.json({ redirect: target }) : Response.redirect(target, 303);
+  };
+
+  if (!env.BEEHIIV_API_KEY || !env.BEEHIIV_PUBLICATION_ID) return handOff();
+  try {
+    const res = await fetch(`https://api.beehiiv.com/v2/publications/${encodeURIComponent(env.BEEHIIV_PUBLICATION_ID)}/subscriptions`, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${env.BEEHIIV_API_KEY}`, 'content-type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify({
+        email,
+        reactivate_existing: true,
+        send_welcome_email: true,
+        utm_source: 'origins-site',
+        utm_medium: 'website',
+        referring_site: safeUrl(env.SITE_URL) || new URL(request.url).origin
+      })
+    });
+    if (!res.ok) {
+      console.log('beehiiv rejected the signup:', res.status, (await res.text()).slice(0, 300));
+      return handOff();
+    }
+  } catch (err) {
+    console.log('beehiiv request failed:', err.message);
+    return handOff();
+  }
+  return reply(200, thanks);
+}
+
+function sitemap(env, origin, episodes, issues) {
+  const site = (safeUrl(env.SITE_URL) || origin).replace(/\/+$/, '');
+  const entry = (path, date) => `<url><loc>${esc(site + path)}</loc>${date && !isNaN(date) ? `<lastmod>${date.toISOString().slice(0, 10)}</lastmod>` : ''}</url>`;
+  const urls = [
+    entry('/', issues[0]?.date), entry('/newsletter', issues[0]?.date), entry('/episodes', episodes[0]?.date),
+    entry('/about'), entry('/guest'), entry('/sponsor'),
+    ...issues.map((i) => entry(`/newsletter/${i.slug}`, i.date)),
+    ...episodes.map((e) => entry(`/episodes/${e.slug}`, e.date))
+  ];
+  return new Response(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`, {
+    headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=600' }
+  });
+}
+
 // ---------- router ----------
 
 export default {
@@ -848,21 +1159,44 @@ export default {
     if (request.method === 'POST') {
       if (path === '/api/guest') return handleForm(request, env, 'guest');
       if (path === '/api/sponsor') return handleForm(request, env, 'sponsor');
+      if (path === '/api/subscribe') return handleSubscribe(request, env);
       return new Response('Not found', { status: 404 });
     }
     if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed', { status: 405 });
 
     if (path === '/robots.txt') {
-      return new Response(env.SITE_LIVE === 'true' ? 'User-agent: *\nAllow: /\n' : 'User-agent: *\nDisallow: /\n', { headers: { 'content-type': 'text/plain' } });
+      const site = (safeUrl(env.SITE_URL) || url.origin).replace(/\/+$/, '');
+      return new Response(env.SITE_LIVE === 'true' ? `User-agent: *\nAllow: /\nSitemap: ${site}/sitemap.xml\n` : 'User-agent: *\nDisallow: /\n', { headers: { 'content-type': 'text/plain' } });
     }
     if (path === '/about') return page(aboutPage(env));
     if (path === '/guest') return page(guestPage(env));
     if (path === '/sponsor') return page(sponsorPage(env));
     if (path === '/rss' || path === '/feed') return Response.redirect(env.FEED_URL, 302);
 
-    if (path === '/' || path === '/episodes' || path.startsWith('/episodes/')) {
+    if (path === '/newsletter' || path.startsWith('/newsletter/')) {
+      const issues = await getIssues(env, ctx);
+      if (path === '/newsletter') return page(newsletterPage(env, issues));
+      const slug = path.slice('/newsletter/'.length).toLowerCase();
+      const issue = issues.find((i) => i.slug === slug);
+      if (issue) {
+        if (path !== `/newsletter/${issue.slug}`) return Response.redirect(new URL(`/newsletter/${issue.slug}`, url).toString(), 301);
+        return page(await issuePage(env, issues, issue));
+      }
+      return messagePage(env, 404, 'Issue not found.', 'That issue is not here. Every issue is listed on the newsletter page.');
+    }
+
+    if (path === '/sitemap.xml') {
+      const [episodes, issues] = await Promise.all([getEpisodes(env, ctx), getIssues(env, ctx)]);
+      return sitemap(env, url.origin, episodes, issues);
+    }
+
+    if (path === '/') {
+      const [episodes, issues] = await Promise.all([getEpisodes(env, ctx), getIssues(env, ctx)]);
+      return page(homePage(env, episodes, issues));
+    }
+
+    if (path === '/episodes' || path.startsWith('/episodes/')) {
       const episodes = await getEpisodes(env, ctx);
-      if (path === '/') return page(homePage(env, episodes));
       if (path === '/episodes') return page(episodesPage(env, episodes));
 
       // /episodes/3-anything matches episode 3, so a retitled episode keeps its old links.
@@ -873,6 +1207,6 @@ export default {
         return page(episodePage(env, episodes, ep, await getExtras(env, request, ep.number)));
       }
     }
-    return messagePage(env, 404, 'Nothing here.', 'That page does not exist. Head back to the show.');
+    return messagePage(env, 404, 'Nothing here.', 'That page does not exist. Head back to the home page.');
   }
 };
