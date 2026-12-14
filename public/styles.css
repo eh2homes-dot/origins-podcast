@@ -169,3 +169,4 @@ section[id]{scroll-margin-top:24px}
 .issue th{background:var(--panel);color:var(--cream)}
 .issue td p,.issue th p{margin:0}
 @media (max-width:560px){.issue-date{flex-basis:100%}}
+.issue blockquote:empty,.issue .bh-blockquote:has(>blockquote:empty){display:none}
