@@ -22,7 +22,16 @@
     // Fill these in once Spotify and Apple approve the show. Empty = button hidden.
     "SPOTIFY_URL": "",
     "APPLE_URL": "",
+    // The site's own address, used for canonical links and the sitemap.
+    "SITE_URL": "https://origins.propertyandtechnology.com",
+    // beehiiv's copy of the newsletter. Still where "read online" and unsubscribe links go.
     "NEWSLETTER_URL": "https://evanprothro-newsletter.beehiiv.com/",
+    // Every issue comes from this feed and gets its own page at /newsletter/<slug>.
+    "NEWSLETTER_FEED_URL": "https://rss.beehiiv.com/feeds/3ocXmSJAcV.xml",
+    // Lets the signup forms add subscribers straight into beehiiv. Also needs a beehiiv API key,
+    // which is NOT stored here: add it in Cloudflare as a secret named BEEHIIV_API_KEY.
+    // Until the key is set, the forms send people to beehiiv's subscribe page instead.
+    "BEEHIIV_PUBLICATION_ID": "pub_7d384f43-3086-4074-ae4d-c768a2c6e638",
     "JOBS_URL": "https://propertyandtechnologyjobs.com",
     "HUB_URL": "https://propertyandtechnology.com",
     // Airtable base that receives guest nominations and sponsor inquiries.
@@ -33,7 +42,8 @@
   // Settings for Cloudflare's preview builds of pull request branches (`wrangler preview`).
   // Same public links as the live site, but always hidden from search engines, and
   // AIRTABLE_BASE_ID is left empty so preview forms never write to the live Airtable base
-  // (they show the "please email us" message instead).
+  // (they show the "please email us" message instead). BEEHIIV_PUBLICATION_ID is empty for the
+  // same reason: preview signups go to beehiiv's subscribe page and never add anyone directly.
   "previews": {
     "vars": {
       "SITE_LIVE": "false",
@@ -41,7 +51,10 @@
       "YOUTUBE_URL": "https://www.youtube.com/channel/UCWFJG7mmioLxzvzTFs0_6eA",
       "SPOTIFY_URL": "",
       "APPLE_URL": "",
+      "SITE_URL": "https://origins.propertyandtechnology.com",
       "NEWSLETTER_URL": "https://evanprothro-newsletter.beehiiv.com/",
+      "NEWSLETTER_FEED_URL": "https://rss.beehiiv.com/feeds/3ocXmSJAcV.xml",
+      "BEEHIIV_PUBLICATION_ID": "",
       "JOBS_URL": "https://propertyandtechnologyjobs.com",
       "HUB_URL": "https://propertyandtechnology.com",
       "AIRTABLE_BASE_ID": "",

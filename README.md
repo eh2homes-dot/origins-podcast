@@ -1,11 +1,22 @@
-# Origins podcast site
+# Origins site
 
-The website for **Origins: Where Leaders Got Their Start**.
+The website for **Origins: Where Leaders Got Their Start**, the home of the newsletter and the podcast.
 
-- `src/worker.js` builds every page and handles the two forms. Episodes come from the beehiiv podcast feed, so publishing an episode in beehiiv creates its page here (within about 10 minutes).
+- `src/worker.js` builds every page and handles the forms. Newsletter issues and podcast episodes both come from beehiiv feeds, so sending an issue or publishing an episode in beehiiv creates its page here (within about 10 minutes).
 - `public/` holds the styles, the cover art, and the optional per-episode extras.
 - `wrangler.jsonc` holds the settings: links, the feed address, and the launch switch.
 - There is no build step. Every push to `main` republishes the site once the repo is connected in Cloudflare.
+
+## Newsletter
+
+- `/newsletter` is the newsletter's home page: signup, what is in each issue, and every issue.
+- `/newsletter/<slug>` is one issue, in full. The slug is the same as the end of the issue's beehiiv address. The page is rebuilt from the feed with only plain content kept (text, links, images, YouTube videos), so beehiiv's styling and footer do not carry over. Issue styling lives at the bottom of `public/styles.css` (the `.issue` rules).
+- Each issue page names itself as the original (canonical) address, and `/sitemap.xml` lists every issue and episode.
+- The beehiiv site still exists for "read online" links in emails and for unsubscribe and preferences pages.
+
+### Signup forms
+
+The signup forms post to `/api/subscribe`. To add subscribers straight into beehiiv, create an API key in beehiiv (Settings → API) and add it in Cloudflare: Worker → Settings → Variables and Secrets → add a secret named `BEEHIIV_API_KEY`. Until it is set, or if beehiiv turns a signup down, the visitor is sent to beehiiv's own subscribe page with their address filled in.
 
 ## Adding the extras for an episode
 
@@ -27,6 +38,9 @@ Copy `public/data/episodes/example.json`, rename it, and fill in what you have. 
 
 ## Settings (`wrangler.jsonc`)
 
+- `SITE_URL`: the site's own address, used for canonical links and the sitemap.
+- `NEWSLETTER_FEED_URL`: the beehiiv newsletter feed the issue pages are built from.
+- `BEEHIIV_PUBLICATION_ID`: the beehiiv publication the signup forms add subscribers to.
 - `SITE_LIVE`: `"false"` until launch day. While false, search engines are told not to list the site. Set to `"true"` to launch.
 - `SPOTIFY_URL`, `APPLE_URL`: empty until the show is approved. The buttons appear once these are filled in.
 - `AIRTABLE_BASE_ID`: the Podcast base that receives form submissions.
