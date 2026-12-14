@@ -163,7 +163,7 @@ section[id]{scroll-margin-top:24px}
 .issue .bh-button{margin:24px 0}
 .issue .bh-button__link{display:inline-flex;font-weight:700;text-decoration:none;padding:14px 24px;background:var(--mint);color:var(--ink);border:2px solid var(--ink);box-shadow:4px 4px 0 var(--pink)}
 .issue .bh-button__link:hover{background:var(--cream)}
-.issue iframe{display:block;width:100%;aspect-ratio:16/9;height:auto;border:2px solid var(--cream);margin:28px 0}
+.issue iframe.bh-youtube_embed{display:block;width:100%;aspect-ratio:16/9;height:auto;border:2px solid var(--cream);margin:28px 0}
 .issue table{width:100%;border-collapse:collapse;margin:28px 0;display:block;overflow-x:auto}
 .issue th,.issue td{text-align:left;padding:10px 14px;border:2px solid var(--line);vertical-align:top}
 .issue th{background:var(--panel);color:var(--cream)}
