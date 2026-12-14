@@ -889,7 +889,7 @@ const KIT = {
     analysis: ['What worked in your ad, tied to the numbers', 'What to try in your next placement'],
     method: 'Clicks are beehiiv’s verified unique email clicks, so bot clicks are excluded.',
     sampleReport: '/assets/media-kit/origins-sample-sponsor-report.pdf',
-    sampleNote: 'Sample uses real numbers from a Nov 18, 2026 featured placement, with the company’s name removed.'
+    sampleNote: 'Sample uses real numbers from the headline role in the Dec 9, 2026 issue, with the company’s name removed.'
   },
 
   formats: [
@@ -911,7 +911,7 @@ const KIT = {
       name: 'Podcast host-read',
       channel: 'Origins podcast',
       when: 'With each episode',
-      specs: ['Read by Evan, up to 60 seconds', 'Two slots per episode', 'Founding slots open'],
+      specs: ['Read by Evan, up to 60 seconds', 'Two slots per episode'],
       price: ''
     },
     {
@@ -939,7 +939,6 @@ const KIT = {
 
   // Lines under the pricing table.
   pricingNotes: [
-    'Founding partners lock in launch rates for the length of their term.',
     'Multi-issue and multi-episode terms are discounted.',
     'Category exclusivity is available for the length of your term.',
     'Sponsored placements are always labeled as sponsored.',
@@ -948,6 +947,9 @@ const KIT = {
 
   // Partner logos: { name: 'Company', logo: '/assets/partners/company.png', url: 'https://...' }
   partners: [],
+  // The partners section ("Founding partners" with open logo slots until a partner is listed).
+  // Hidden for now; set to true to show it again.
+  showPartners: false,
   // Sponsor quotes: { quote: '...', name: 'Name', title: 'Title, Company' }
   quotes: [],
   // Ad examples: { format: 'Newsletter primary', image: '/assets/ads/example.png', caption: '...' }
@@ -1096,12 +1098,12 @@ ${examples}
 
 ${reporting}
 
-<section class="wrap section stack" id="partners" style="gap:24px">
+${KIT.showPartners ? `<section class="wrap section stack" id="partners" style="gap:24px">
 <h2 class="display">${KIT.partners.length ? 'Partners' : 'Founding partners'}</h2>
 ${KIT.partners.length ? '' : '<p class="lede">Founding partner slots are open. The first sponsors of Origins will be named here.</p>'}
 <div class="logos">${partners}</div>
 ${quotes}
-</section>
+</section>` : ''}
 
 <section class="wrap split" id="book" style="padding-top:72px">
 <form class="main formbox" action="/api/sponsor" method="post" data-api>
