@@ -911,7 +911,7 @@ const KIT = {
       name: 'Podcast host-read',
       channel: 'Origins podcast',
       when: 'With each episode',
-      specs: ['Read by Evan, up to 60 seconds', 'Two slots per episode', 'Founding slots open'],
+      specs: ['Read by Evan, up to 60 seconds', 'Two slots per episode'],
       price: ''
     },
     {
@@ -939,7 +939,6 @@ const KIT = {
 
   // Lines under the pricing table.
   pricingNotes: [
-    'Founding partners lock in launch rates for the length of their term.',
     'Multi-issue and multi-episode terms are discounted.',
     'Category exclusivity is available for the length of your term.',
     'Sponsored placements are always labeled as sponsored.',
