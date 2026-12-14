@@ -1,10 +1,9 @@
-/* Extra retro game look for the sponsor media kit (/sponsor): checkered background, status strip,
+/* Extra retro game look for the sponsor media kit (/sponsor): status strip,
    pixel headings and numbers. Reading text uses the same font and sizes as the rest of the site.
    Loaded after styles.css and scoped to <body class="retro">, so no other page changes.
    Follows the sponsor page in the "Origins site: retro game mockup" design.
    Colours come from the same variables as the rest of the site (see styles.css). */
 
-.retro{background-color:var(--ink);background-image:repeating-conic-gradient(var(--panel) 0% 25%,var(--ink) 0% 50%);background-size:8px 8px}
 .retro .wrap{max-width:1120px;padding-left:24px;padding-right:24px}
 
 /* Pixel type: headings, labels, buttons and numbers. Text stays normal case in the page and is upper-cased here. */
@@ -27,7 +26,7 @@
 .retro .btn:hover{background:var(--cream);color:var(--ink);transform:translate(3px,3px);box-shadow:3px 3px 0 var(--pink)}
 .retro .btn-pink:hover{box-shadow:3px 3px 0 var(--mint)}
 
-/* Headings and loose text. Text that sits straight on the checkered ground gets a solid backing so it stays readable. */
+/* Headings and loose text. The page uses the same plain dark background as the rest of the site. */
 .retro .kicker{font-size:11px;line-height:1.6}
 .retro h1.display{font-size:clamp(30px,4.4vw,46px);line-height:1.4;color:var(--pink);text-shadow:6px 6px 0 var(--mint)}
 .retro h2.display{font-size:clamp(18px,2.4vw,24px);line-height:1.5;background:var(--ink);align-self:flex-start;padding:6px 0}
