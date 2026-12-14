@@ -1,19 +1,18 @@
-/* Retro game look for the sponsor media kit (/sponsor).
+/* Extra retro game look for the sponsor media kit (/sponsor): checkered background, status strip,
+   pixel headings and numbers. Reading text uses the same font and sizes as the rest of the site.
    Loaded after styles.css and scoped to <body class="retro">, so no other page changes.
    Follows the sponsor page in the "Origins site: retro game mockup" design.
    Colours come from the same variables as the rest of the site (see styles.css). */
 
-.retro{font-family:'Pixelify Sans',system-ui,sans-serif;font-size:21px;line-height:1.5;background-color:var(--ink);background-image:repeating-conic-gradient(var(--panel) 0% 25%,var(--ink) 0% 50%);background-size:8px 8px}
-.retro b,.retro strong,.retro h3{font-weight:600}
+.retro{background-color:var(--ink);background-image:repeating-conic-gradient(var(--panel) 0% 25%,var(--ink) 0% 50%);background-size:8px 8px}
 .retro .wrap{max-width:1120px;padding-left:24px;padding-right:24px}
 
 /* Pixel type: headings, labels, buttons and numbers. Text stays normal case in the page and is upper-cased here. */
-.retro :is(.logo,.kicker,.display,.btn,.site-head nav a,label,legend,.num,.stat-value,.price,.format h3,.box h2,.prices thead th,.logo-open,.anchors a,.sample-link,.retro-status,.retro-credits,.site-foot .col b){font-family:'Press Start 2P',monospace;font-weight:400;text-transform:uppercase;letter-spacing:0}
+.retro :is(.kicker,.display,.btn,.site-head nav a,label,legend,.num,.stat-value,.price,.format h3,.box h2,.prices thead th,.logo-open,.anchors a,.sample-link,.retro-status,.retro-credits,.site-foot .col b){font-family:'Press Start 2P',monospace;font-weight:400;text-transform:uppercase;letter-spacing:0}
 
 /* Header and status strip */
 .retro-head{background:var(--ink);border-bottom:4px solid var(--cream)}
 .retro .site-head{padding-top:20px;padding-bottom:20px;gap:16px 28px}
-.retro .logo{font-size:24px;line-height:1.4;color:var(--pink);text-shadow:4px 4px 0 var(--mint)}
 .retro .site-head nav{gap:12px 26px;font-size:11px}
 .retro .site-head nav a{padding:14px 0}
 .retro .site-head nav a.btn-mint{padding:14px 16px;font-size:11px;border:4px solid var(--cream);box-shadow:4px 4px 0 var(--pink)}
@@ -32,7 +31,7 @@
 .retro .kicker{font-size:11px;line-height:1.6}
 .retro h1.display{font-size:clamp(30px,4.4vw,46px);line-height:1.4;color:var(--pink);text-shadow:6px 6px 0 var(--mint)}
 .retro h2.display{font-size:clamp(18px,2.4vw,24px);line-height:1.5;background:var(--ink);align-self:flex-start;padding:6px 0}
-.retro .lede{font-size:21px;color:var(--cream);max-width:760px}
+.retro .lede{color:var(--cream);max-width:760px}
 .retro .muted{color:var(--soft)}
 .retro main :is(.lede,.section>p,.section>ul,.section>.row,.hero p,.kit-host p){background:var(--ink)}
 .retro .section>ul{padding-top:8px;padding-bottom:8px;padding-left:26px;color:var(--cream)}
@@ -40,7 +39,7 @@
 
 /* Hero */
 .retro .hero{gap:48px;padding-top:48px}
-.retro .kit-host p{font-size:19px;color:var(--cream)}
+.retro .kit-host p{font-size:16px;color:var(--cream)}
 .retro .kit-host .host-photo{border:4px solid var(--cream);box-shadow:10px 10px 0 var(--pink);background:var(--panel)}
 
 /* "On this page" row */
@@ -50,10 +49,10 @@
 /* Cards */
 .retro .cards{gap:32px}
 .retro .card{border:4px solid var(--cream);box-shadow:8px 8px 0 var(--ink),8px 8px 0 4px var(--pink);gap:14px}
-.retro .card h3{font-size:21px;line-height:1.35}
-.retro .card p{color:var(--cream);font-size:19px}
+.retro .card h3{font-size:20px;line-height:1.35}
+.retro .card p{color:var(--cream)}
 .retro .card .num{font-size:30px;line-height:1.3}
-.retro .card .muted{font-size:18px;color:var(--cream)}
+.retro .card .muted{font-size:15px;color:var(--cream)}
 .retro .sample:hover{border-color:var(--mint)}
 .retro .sample-link{font-size:11px;line-height:1.6}
 .retro .sample-link::after{content:" >"}
@@ -67,8 +66,8 @@
 .retro .stat{border:4px solid var(--cream);padding:22px;gap:8px}
 .retro .stat .kicker{font-size:10px;margin:0}
 .retro .stat-value{font-size:30px;line-height:1.3;color:var(--pink)}
-.retro .stat-label{font-size:21px;font-weight:600}
-.retro .stat .muted{font-size:18px;color:var(--cream)}
+.retro .stat-label{font-size:18px;font-weight:700}
+.retro .stat .muted{font-size:15px;color:var(--cream)}
 .retro .bar-track{height:20px;border:4px solid var(--cream)}
 
 /* Rate table */
@@ -97,15 +96,13 @@
 .retro .formbox h2.display{font-size:22px;background:none;padding:0}
 .retro label{font-size:10px;line-height:1.6}
 .retro .field{gap:8px}
-.retro input[type=text],.retro input[type=email],.retro input[type=url],.retro textarea{font-family:'Pixelify Sans',system-ui,sans-serif;font-size:20px;padding:12px;border:4px solid var(--cream);min-height:48px}
-.retro .hint{font-size:18px;color:var(--soft)}
+.retro input[type=text],.retro input[type=email],.retro input[type=url],.retro textarea{padding:12px;border:4px solid var(--cream);min-height:48px}
+.retro .hint{color:var(--soft)}
 .retro :focus-visible{outline:4px solid var(--mint);outline-offset:4px}
 .retro .box-mint :focus-visible{outline-color:var(--ink)}
 
 /* Footer */
 .retro .site-foot{background:var(--ink);border-top:4px solid var(--cream);margin-top:80px}
-.retro .site-foot .logo{font-size:18px;text-shadow:2px 2px 0 var(--mint)}
-.retro .site-foot .muted{font-size:18px}
 .retro .site-foot .col b{font-size:10px;line-height:1.8;color:var(--mint)}
 .retro-credits{border-top:4px solid var(--panel)}
 .retro .retro-credits .wrap{gap:12px 32px;padding-top:24px;padding-bottom:40px;font-size:10px;line-height:1.8}
@@ -113,9 +110,7 @@
 .retro-credits span:nth-child(3){color:var(--mint)}
 
 @media (max-width:560px){
-.retro{font-size:19px}
 .retro .wrap{padding-left:16px;padding-right:16px}
-.retro .logo{font-size:20px}
 .retro .btn{font-size:11px;padding:16px}
 .retro .card,.retro .box,.retro .formbox{box-shadow:6px 6px 0 var(--pink)}
 .retro .formbox{padding:20px}
