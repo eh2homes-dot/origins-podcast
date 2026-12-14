@@ -177,7 +177,7 @@ section[id]{scroll-margin-top:24px}
 /* ---------- Retro accents (every page) ----------
    Pixel type on short things you glance at: nav, small labels, dates, buttons and short section
    headings, with chunky borders on buttons, cards and forms. Big headlines, issue and episode
-   titles and all reading text keep the fonts above. The sponsor page adds more in retro.css. */
+   titles and all reading text keep the fonts above. */
 .kicker,.site-head nav a,.btn,label,legend,.card .num,.issue-date,.ep-num,.site-foot .col b,.pager a,.section-head>a b,.box h2,
 h2.display:not(.band h2):not(.section-head .stack h2){font-family:'Press Start 2P',monospace;text-transform:uppercase;letter-spacing:0;font-weight:400}
 h2.display:not(.band h2):not(.section-head .stack h2){font-size:clamp(18px,2.4vw,24px) !important;line-height:1.5}
@@ -199,3 +199,5 @@ input[type=text],input[type=email],input[type=url],textarea{border:4px solid var
 .section-head>a b{font-size:10px}
 .frame{border-width:4px}
 @media (max-width:560px){.btn{font-size:11px;padding:16px}.card,.formbox,.box{box-shadow:6px 6px 0 var(--pink)}}
+/* Sponsor rate table on phones: one block per item, so the cost is never off screen */
+@media (max-width:560px){.prices{min-width:0}.prices thead{display:none}.prices tr{display:block;padding:14px 16px;border-top:2px solid var(--line)}.prices tbody tr:first-child{border-top:0}.prices tbody th,.prices td{display:block;padding:0;border:0}.prices .num-cell{text-align:left;white-space:normal;margin-top:4px}}

@@ -371,11 +371,8 @@ function listenButtons(env, { primary = true } = {}) {
 }
 
 // Every page carries the retro accents at the end of public/styles.css (pixel labels, chunky buttons).
-// theme: 'retro' adds the fuller game look on top (public/retro.css). Only /sponsor uses it.
-// status: short lines for the strip under the retro header.
 // canonical: the page's own path, for pages search engines should treat as the original.
-function layout(env, { title, description, path, body, image, theme = '', status = [], canonical = '', head = '' }) {
-  const retro = theme === 'retro';
+function layout(env, { title, description, path, body, image, canonical = '', head = '' }) {
   const nav = [['/newsletter', 'Newsletter'], ['/episodes', 'Podcast'], ['/about', 'About'], ['/guest', 'Be a guest'], ['/sponsor', 'Sponsor']]
     .map(([href, label]) => `<a href="${href}"${path.startsWith(href) ? ' aria-current="page"' : ''}>${label}</a>`)
     .join('');
@@ -403,14 +400,14 @@ ${safeUrl(env.NEWSLETTER_FEED_URL) ? `<link rel="alternate" type="application/rs
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Press+Start+2P&family=Space+Grotesk:wght@400;500;700&family=Yellowtail&display=swap">
-<link rel="stylesheet" href="/styles.css">${retro ? '\n<link rel="stylesheet" href="/retro.css">' : ''}
+<link rel="stylesheet" href="/styles.css">
 </head>
-<body${retro ? ' class="retro"' : ''}>
+<body>
 <a class="skip" href="#main">Skip to content</a>
-${retro ? '<header class="retro-head"><div class="wrap site-head">' : '<header class="wrap site-head">'}
+<header class="wrap site-head">
 <a class="logo" href="/" aria-label="Origins home">Origins</a>
 <nav aria-label="Main">${nav}<a class="btn btn-mint" href="/newsletter#subscribe">Subscribe</a></nav>
-${retro ? `</div>${status.length ? `<div class="retro-status"><div class="wrap">${status.map((line) => `<span>${esc(line)}</span>`).join('')}</div></div>` : ''}` : ''}</header>
+</header>
 <main id="main">
 ${body}
 </main>
@@ -425,7 +422,7 @@ ${body}
 <div class="col"><b>Listen</b>${footLinks([[safeUrl(env.YOUTUBE_URL), 'YouTube'], [safeUrl(env.SPOTIFY_URL), 'Spotify'], [safeUrl(env.APPLE_URL), 'Apple Podcasts'], [safeUrl(env.FEED_URL), 'RSS feed']])}</div>
 <div class="col"><b>More</b>${footLinks([[safeUrl(env.JOBS_URL), 'Job board'], [safeUrl(env.HUB_URL), 'Property and Technology'], ['https://www.linkedin.com/in/evanprothrohoward', 'Evan on LinkedIn']])}</div>
 </div>
-</div>${retro ? '\n<div class="retro-credits"><div class="wrap"><span>Origins: Where Leaders Got Their Start</span><span>A Property and Technology production</span><span>Continue? Every Wednesday</span></div></div>' : ''}
+</div>
 </footer>
 <script src="/site.js" defer></script>
 </body>
@@ -817,7 +814,7 @@ ${HONEYPOT}
 }
 
 // ---------- sponsor media kit ----------
-// This page uses the retro game look: layout({ theme: 'retro' }) below plus public/retro.css.
+// This page uses the same styles as every other page (public/styles.css).
 // Everything on /sponsor that changes over time lives in this one block.
 // To update the page, edit the values here. Nothing below it needs touching.
 //   - A stat with an empty value ('') stays hidden until you fill it in.
@@ -1003,7 +1000,7 @@ ${linkedin.value ? `<div class="card"><div class="num">${esc(linkedin.value)}</d
           return safeUrl(p.url) ? `<a class="logo-slot" href="${esc(safeUrl(p.url))}">${img}</a>` : `<div class="logo-slot">${img}</div>`;
         })
         .join('')
-    : ['Player slot open', 'Player slot open', 'Player slot open', 'Your logo here'].map((t) => `<div class="logo-slot logo-open">${t}</div>`).join('');
+    : ['Open slot', 'Open slot', 'Open slot', 'Your logo here'].map((t) => `<div class="logo-slot logo-open">${t}</div>`).join('');
 
   const quotes = KIT.quotes.length
     ? `<div class="cards" style="margin-top:28px">${KIT.quotes.map((q) => `<figure class="card" style="margin:0"><blockquote style="margin:0;font-size:19px">${esc(q.quote)}</blockquote><figcaption class="muted"><b>${esc(q.name)}</b>${q.title ? ', ' + esc(q.title) : ''}</figcaption></figure>`).join('')}</div>`
@@ -1018,7 +1015,7 @@ ${linkedin.value ? `<div class="card"><div class="num">${esc(linkedin.value)}</d
   const R = KIT.reporting;
   const sampleHref = /^\/[\w./-]+\.pdf$/.test(R.sampleReport || '') ? R.sampleReport : '';
   const reporting = `<section class="wrap section stack" id="reporting" style="gap:28px">
-<div class="stack" style="gap:8px"><div class="kicker">Stage 5 · After it runs</div><h2 class="display">Your report</h2></div>
+<div class="stack" style="gap:8px"><div class="kicker">After it runs</div><h2 class="display">Your report</h2></div>
 <p class="lede">Every newsletter sponsor gets a performance report for each placement, ${esc(R.turnaround)}. No dashboard to log into.</p>
 <div class="cards cards-two">
 <div class="box"><h2>The numbers</h2><ul>${R.metrics.map((m) => `<li>${esc(m)}</li>`).join('')}</ul></div>
@@ -1040,8 +1037,6 @@ ${sampleHref ? `<div class="row" style="align-items:center;gap:12px 20px"><a cla
 
   return layout(env, {
     title: 'Sponsor',
-    theme: 'retro',
-    status: [`Mode: media kit ${KIT.year}`, 'World: property and technology', KIT.partners.length ? 'Now booking' : 'Founding slots open'],
     description: `Origins media kit for ${KIT.year}: the newsletter and podcast for the people building property and technology.`,
     path: '/sponsor',
     body: `<section class="wrap hero" style="padding-bottom:40px">
@@ -1050,7 +1045,7 @@ ${sampleHref ? `<div class="row" style="align-items:center;gap:12px 20px"><a cla
 <h1 class="display">Origins</h1>
 <p style="margin:0;font-size:24px;font-weight:600">Newsletter and podcast · Property and technology · Hosted by Evan Howard</p>
 <p class="lede">Every week, Origins tells the founders, executives and operators in property and technology who is hiring, who is moving, and how the industry’s leaders got their start.</p>
-<div class="row"><a class="btn btn-pink" href="#book">Insert coin</a><a class="btn" href="#formats">Ways to work together</a></div>
+<div class="row"><a class="btn btn-pink" href="#book">Work with Origins</a><a class="btn" href="#formats">Ways to work together</a></div>
 </div>
 <div class="kit-host"><img class="host-photo" src="/assets/evan.jpg" alt="Evan Howard" width="260" height="260">
 <p class="soft" style="margin:0"><b style="color:var(--cream)">Evan Howard</b><br>Background in enterprise sales to rental operators and proptech companies. Runs Property and Technology.</p></div>
@@ -1058,27 +1053,27 @@ ${sampleHref ? `<div class="row" style="align-items:center;gap:12px 20px"><a cla
 <section class="wrap" style="padding-bottom:8px"><nav class="anchors" aria-label="On this page">${anchors}</nav></section>
 
 <section class="wrap section stack" id="audience" style="gap:28px">
-<div class="stack" style="gap:8px"><div class="kicker">Stage 1 · Who you reach</div><h2 class="display">The audience</h2></div>
+<div class="stack" style="gap:8px"><div class="kicker">Who you reach</div><h2 class="display">The audience</h2></div>
 <p class="lede">People at property management software and proptech companies, and the operators who run rental portfolios and property management firms.</p>
 ${breakdowns ? `<div class="cards">${breakdowns}</div>${KIT.audienceSource ? `<p class="muted" style="margin:0">Source: ${esc(KIT.audienceSource)}.</p>` : ''}` : ''}
 ${audienceCards}
 </section>
 
 ${samples ? `<section class="wrap section stack" id="work" style="gap:28px">
-<div class="stack" style="gap:8px"><div class="kicker">Stage 2 · What you appear next to</div><h2 class="display">Recent work</h2></div>
+<div class="stack" style="gap:8px"><div class="kicker">What you appear next to</div><h2 class="display">Recent work</h2></div>
 <p class="lede">Written and published by Evan. Each issue pairs leadership roles and executive moves with the stories behind them.</p>
 <div class="cards">${samples}</div>
 </section>` : ''}
 
 <section class="wrap section stack" id="reach" style="gap:24px">
-<div class="stack" style="gap:8px"><div class="kicker">Stage 3 · How it performs</div><h2 class="display">High scores</h2></div>
+<div class="stack" style="gap:8px"><div class="kicker">How it performs</div><h2 class="display">The numbers</h2></div>
 <div class="stats">${statTiles}</div>
 <p class="muted" style="margin:0">Newsletter figures come from beehiiv’s own analytics, and each one shows the dates it covers. Screenshots available on request.</p>
 <div class="row" style="font-weight:700;gap:8px 28px">${channels}</div>
 </section>
 
 <section class="wrap section stack" id="formats" style="gap:28px">
-<div class="stack" style="gap:8px"><div class="kicker">Stage 4 · Ways to work together</div><h2 class="display">Choose your power-up</h2></div>
+<div class="stack" style="gap:8px"><div class="kicker">Formats</div><h2 class="display">Ways to work together</h2></div>
 <p class="lede">The newsletter goes out every Wednesday. Podcast episodes release in audio and on YouTube.</p>
 <div class="cards">${formatCards}</div>
 ${examples}
@@ -1104,7 +1099,7 @@ ${quotes}
 
 <section class="wrap split" id="book" style="padding-top:72px">
 <form class="main formbox" action="/api/sponsor" method="post" data-api>
-<div class="kicker">Stage 6 · Contact</div>
+<div class="kicker">Contact</div>
 <h2 class="display">Work with Origins</h2>
 <div class="two">${field('name', 'Your name', { required: true, autocomplete: 'name' })}${field('email', 'Work email', { type: 'email', placeholder: 'you@company.com', required: true, autocomplete: 'email' })}</div>
 <div class="two">${field('company', 'Company', { required: true, autocomplete: 'organization' })}${field('website', 'Company website', { type: 'url', placeholder: 'https://' })}</div>
