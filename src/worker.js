@@ -149,8 +149,48 @@ export function parseIssues(xml) {
     .sort((a, b) => b.date - a.date);
 }
 
-const getIssues = (env, ctx) =>
-  safeUrl(env.NEWSLETTER_FEED_URL) ? cachedFeed(ctx, 'issues', env.NEWSLETTER_FEED_URL, parseIssues) : Promise.resolve([]);
+// Saved copies. A daily job (scripts/archive-issues.mjs, run by .github/workflows/archive-issues.yml)
+// writes every issue in the feed to public/data/issues/<slug>.json and lists them all in
+// public/data/issues/index.json. Nothing is ever removed, so an issue keeps its page here even
+// after beehiiv drops it from the feed, and the pages still work if the feed is unreachable.
+const ISSUE_SLUG = /^[a-z0-9][a-z0-9-]*$/;
+
+async function getArchivedIssues(env, request) {
+  try {
+    const res = await env.ASSETS.fetch(new URL('/data/issues/index.json', request.url));
+    if (!res.ok) return [];
+    const rows = await res.json();
+    if (!Array.isArray(rows)) return [];
+    return rows
+      .filter((row) => row && typeof row.title === 'string' && row.title && ISSUE_SLUG.test(row.slug || ''))
+      .map((row) => ({ title: row.title, summary: String(row.summary || ''), link: safeUrl(row.link), slug: row.slug, date: new Date(row.date), html: '' }));
+  } catch {
+    return [];
+  }
+}
+
+// Every issue, newest first: the feed's issues (in full) plus any saved issue the feed no longer has.
+async function getIssues(env, ctx, request) {
+  const [fromFeed, archived] = await Promise.all([
+    safeUrl(env.NEWSLETTER_FEED_URL) ? cachedFeed(ctx, 'issues', env.NEWSLETTER_FEED_URL, parseIssues) : [],
+    getArchivedIssues(env, request)
+  ]);
+  const inFeed = new Set(fromFeed.map((issue) => issue.slug));
+  return [...fromFeed, ...archived.filter((issue) => !inFeed.has(issue.slug))].sort((a, b) => b.date - a.date);
+}
+
+// An issue's HTML: from the feed when it is there, otherwise from its saved copy.
+async function getIssueHtml(env, request, issue) {
+  if (issue.html) return issue.html;
+  try {
+    const res = await env.ASSETS.fetch(new URL(`/data/issues/${issue.slug}.json`, request.url));
+    if (!res.ok) return '';
+    const saved = await res.json();
+    return saved && typeof saved.html === 'string' ? saved.html : '';
+  } catch {
+    return '';
+  }
+}
 
 // An issue arrives as beehiiv's HTML. Before it goes on a page it is rebuilt from a short list
 // of allowed tags and attributes: scripts, styles, forms, inline styling and beehiiv's footer are
@@ -487,12 +527,14 @@ ${newsletterCta(env)}
   });
 }
 
-async function issuePage(env, issues, issue) {
+async function issuePage(env, request, issues, issue) {
   const index = issues.indexOf(issue);
   const newer = issues[index - 1];
   const older = issues[index + 1];
   const site = (safeUrl(env.SITE_URL) || '').replace(/\/+$/, '');
-  const firstImage = (issue.html.match(/<img[^>]*\ssrc="(https:\/\/[^"]+)"/i) || [])[1];
+  const html = await getIssueHtml(env, request, issue);
+  if (!html) return '';
+  const firstImage = (html.match(/<img[^>]*\ssrc="(https:\/\/[^"]+)"/i) || [])[1];
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'NewsArticle',
@@ -503,7 +545,7 @@ async function issuePage(env, issues, issue) {
     publisher: { '@type': 'Organization', name: 'Origins' },
     mainEntityOfPage: site ? `${site}/newsletter/${issue.slug}` : undefined
   };
-  const content = await cleanIssueHtml(env, issue.html);
+  const content = await cleanIssueHtml(env, html);
   const hasPost = content.includes('class="twitter-tweet"');
   return layout(env, {
     title: issue.title,
@@ -1174,24 +1216,25 @@ export default {
     if (path === '/rss' || path === '/feed') return Response.redirect(env.FEED_URL, 302);
 
     if (path === '/newsletter' || path.startsWith('/newsletter/')) {
-      const issues = await getIssues(env, ctx);
+      const issues = await getIssues(env, ctx, request);
       if (path === '/newsletter') return page(newsletterPage(env, issues));
       const slug = path.slice('/newsletter/'.length).toLowerCase();
       const issue = issues.find((i) => i.slug === slug);
       if (issue) {
         if (path !== `/newsletter/${issue.slug}`) return Response.redirect(new URL(`/newsletter/${issue.slug}`, url).toString(), 301);
-        return page(await issuePage(env, issues, issue));
+        const html = await issuePage(env, request, issues, issue);
+        if (html) return page(html);
       }
       return messagePage(env, 404, 'Issue not found.', 'That issue is not here. Every issue is listed on the newsletter page.');
     }
 
     if (path === '/sitemap.xml') {
-      const [episodes, issues] = await Promise.all([getEpisodes(env, ctx), getIssues(env, ctx)]);
+      const [episodes, issues] = await Promise.all([getEpisodes(env, ctx), getIssues(env, ctx, request)]);
       return sitemap(env, url.origin, episodes, issues);
     }
 
     if (path === '/') {
-      const [episodes, issues] = await Promise.all([getEpisodes(env, ctx), getIssues(env, ctx)]);
+      const [episodes, issues] = await Promise.all([getEpisodes(env, ctx), getIssues(env, ctx, request)]);
       return page(homePage(env, episodes, issues));
     }
 
