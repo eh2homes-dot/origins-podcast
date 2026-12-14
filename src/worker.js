@@ -301,7 +301,8 @@ function listenButtons(env, { primary = true } = {}) {
     .join('');
 }
 
-// theme: 'retro' switches on the retro game look (public/retro.css). Only /sponsor uses it.
+// Every page carries the retro accents at the end of public/styles.css (pixel labels, chunky buttons).
+// theme: 'retro' adds the fuller game look on top (public/retro.css). Only /sponsor uses it.
 // status: short lines for the strip under the retro header.
 // canonical: the page's own path, for pages search engines should treat as the original.
 function layout(env, { title, description, path, body, image, theme = '', status = [], canonical = '', head = '' }) {
@@ -332,8 +333,8 @@ ${safeUrl(env.NEWSLETTER_FEED_URL) ? `<link rel="alternate" type="application/rs
 <link rel="alternate" type="application/rss+xml" title="Origins podcast" href="${esc(env.FEED_URL)}">${head}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Grotesk:wght@400;500;700&family=Yellowtail&display=swap">
-<link rel="stylesheet" href="/styles.css">${retro ? '\n<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Pixelify+Sans:wght@400;600&display=swap">\n<link rel="stylesheet" href="/retro.css">' : ''}
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Press+Start+2P&family=Space+Grotesk:wght@400;500;700&family=Yellowtail&display=swap">
+<link rel="stylesheet" href="/styles.css">${retro ? '\n<link rel="stylesheet" href="/retro.css">' : ''}
 </head>
 <body${retro ? ' class="retro"' : ''}>
 <a class="skip" href="#main">Skip to content</a>
@@ -355,7 +356,7 @@ ${body}
 <div class="col"><b>Listen</b>${footLinks([[safeUrl(env.YOUTUBE_URL), 'YouTube'], [safeUrl(env.SPOTIFY_URL), 'Spotify'], [safeUrl(env.APPLE_URL), 'Apple Podcasts'], [safeUrl(env.FEED_URL), 'RSS feed']])}</div>
 <div class="col"><b>More</b>${footLinks([[safeUrl(env.JOBS_URL), 'Job board'], [safeUrl(env.HUB_URL), 'Property and Technology'], ['https://www.linkedin.com/in/evanprothrohoward', 'Evan on LinkedIn']])}</div>
 </div>
-</div>${retro ? '\n<div class="retro-credits"><div class="wrap"><span>Origins: Where Leaders Got Their Start</span><span>A Property and Technology production</span><span>Continue? Every other Wednesday</span></div></div>' : ''}
+</div>${retro ? '\n<div class="retro-credits"><div class="wrap"><span>Origins: Where Leaders Got Their Start</span><span>A Property and Technology production</span><span>Continue? Every Wednesday</span></div></div>' : ''}
 </footer>
 <script src="/site.js" defer></script>
 </body>
@@ -765,7 +766,7 @@ const KIT = {
     { value: '65%', platform: 'Newsletter', label: 'Open rate', note: 'Average, Oct 22 to Nov 19, 2026' },
     { value: '17%', platform: 'Newsletter', label: 'Of openers click a link', note: 'Average, Oct 22 to Nov 19, 2026' },
     { value: '+57%', platform: 'Newsletter', label: 'Subscriber growth', note: 'Oct 22 to Nov 19, 2026' },
-    { value: 'Weekly', platform: 'Newsletter', label: 'Sent every Wednesday', note: '8 issues since Sept 30, 2026' },
+    { value: 'Weekly', platform: 'Newsletter', label: 'Sent every Wednesday', note: '11 issues since Sept 30, 2026' },
     // LinkedIn. Fill in a value and the tile appears.
     { value: '', platform: 'LinkedIn', label: 'Impressions', note: 'Last 28 days' },
     { value: '', platform: 'LinkedIn', label: 'Followers', note: 'Evan Howard + Founders & Friends' },
@@ -838,7 +839,7 @@ const KIT = {
     {
       name: 'Podcast host-read',
       channel: 'Origins podcast',
-      when: 'Every other Wednesday',
+      when: 'With each episode',
       specs: ['Read by Evan, up to 60 seconds', 'Two slots per episode', 'Founding slots open ahead of episode 01'],
       price: ''
     },
@@ -859,7 +860,7 @@ const KIT = {
     {
       name: 'Newsletter + podcast bundle',
       channel: 'Both, same week',
-      when: 'Every other Wednesday',
+      when: 'With each episode',
       specs: ['Newsletter primary and a podcast host-read in the same week', 'One message, two formats'],
       price: ''
     }
@@ -1001,7 +1002,7 @@ ${samples ? `<section class="wrap section stack" id="work" style="gap:28px">
 
 <section class="wrap section stack" id="formats" style="gap:28px">
 <div class="stack" style="gap:8px"><div class="kicker">Stage 4 · Ways to work together</div><h2 class="display">Choose your power-up</h2></div>
-<p class="lede">The newsletter goes out every Wednesday. The podcast releases every other Wednesday, in audio and on YouTube.</p>
+<p class="lede">The newsletter goes out every Wednesday. Podcast episodes release in audio and on YouTube.</p>
 <div class="cards">${formatCards}</div>
 ${examples}
 <div class="table-scroll" id="pricing"><table class="prices">

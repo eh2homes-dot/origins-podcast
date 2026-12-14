@@ -173,3 +173,29 @@ section[id]{scroll-margin-top:24px}
 .issue blockquote.twitter-tweet{border:2px solid var(--line);border-left:4px solid var(--mint);padding:16px 20px;font-size:17px}
 .issue blockquote.twitter-tweet p{margin:0}
 .issue .twitter-tweet-rendered{margin:20px auto !important}
+
+/* ---------- Retro accents (every page) ----------
+   Pixel type on short things you glance at: nav, small labels, dates, buttons and short section
+   headings, with chunky borders on buttons, cards and forms. Big headlines, issue and episode
+   titles and all reading text keep the fonts above. The sponsor page adds more in retro.css. */
+.kicker,.site-head nav a,.btn,label,legend,.card .num,.issue-date,.ep-num,.site-foot .col b,.pager a,.section-head>a b,.box h2,
+h2.display:not(.band h2):not(.section-head .stack h2){font-family:'Press Start 2P',monospace;text-transform:uppercase;letter-spacing:0;font-weight:400}
+h2.display:not(.band h2):not(.section-head .stack h2){font-size:clamp(18px,2.4vw,24px) !important;line-height:1.5}
+.box h2{font-size:14px;line-height:1.6}
+.kicker{font-size:11px;line-height:1.7}
+.site-head nav{font-size:11px;gap:12px 26px}
+.btn{font-size:12px;line-height:1.4;padding:16px 20px;border:4px solid var(--cream);box-shadow:6px 6px 0 var(--pink)}
+.btn-pink,.btn-ink{box-shadow:6px 6px 0 var(--mint)}
+.site-head nav a.btn{padding:14px 16px;font-size:11px;box-shadow:4px 4px 0 var(--pink)}
+label,legend{font-size:10px;line-height:1.7}
+.card,.formbox,.box{border:4px solid var(--cream);box-shadow:8px 8px 0 var(--ink),8px 8px 0 4px var(--pink)}
+.box-mint{box-shadow:8px 8px 0 var(--pink)}
+.card .num{font-size:26px;line-height:1.3}
+input[type=text],input[type=email],input[type=url],textarea{border:4px solid var(--cream)}
+.issue-date{font-size:10px;line-height:2;flex-basis:150px}
+.ep-num{font-size:10px;line-height:2}
+.site-foot .col b{font-size:10px;line-height:1.8;color:var(--mint)}
+.pager a{font-size:11px;line-height:1.6}
+.section-head>a b{font-size:10px}
+.frame{border-width:4px}
+@media (max-width:560px){.btn{font-size:11px;padding:16px}.card,.formbox,.box{box-shadow:6px 6px 0 var(--pink)}}
