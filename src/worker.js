@@ -818,7 +818,7 @@ ${HONEYPOT}
 // Everything on /sponsor that changes over time lives in this one block.
 // To update the page, edit the values here. Nothing below it needs touching.
 //   - A stat with an empty value ('') stays hidden until you fill it in.
-//   - A format with an empty price ('') shows "Rates on request".
+//   - A format with an empty price ('') shows "Rates on request", an email button to CONTACT_EMAIL.
 //   - Empty lists (audience, partners, quotes) show their placeholder or stay hidden.
 const KIT = {
   year: '2027',
@@ -985,12 +985,18 @@ ${linkedin.value ? `<div class="card"><div class="num">${esc(linkedin.value)}</d
     .map((x) => `<a class="card sample" href="${esc(safeUrl(x.url))}"><div class="kicker">${esc(x.kind)}</div><h3>${esc(x.title)}</h3><p>${esc(x.about)}</p><div class="muted">${esc(x.date)}</div><b class="sample-link">Read it</b></a>`)
     .join('');
 
-  const priceOf = (f) => (f.price ? esc(f.price) : 'Rates on request');
+  // A format with no price shows "Rates on request" as an email link to CONTACT_EMAIL,
+  // with the format's name in the subject line. Cards get a button, the table a plain link.
+  const rateEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(env.CONTACT_EMAIL || '') ? env.CONTACT_EMAIL : '';
+  const askRates = (f, cls) =>
+    rateEmail
+      ? `<a${cls ? ` class="${cls}"` : ''} href="mailto:${esc(rateEmail)}?subject=${encodeURIComponent(`Origins rates: ${f.name}`)}">Rates on request</a>`
+      : 'Rates on request';
   const formatCards = KIT.formats
-    .map((f) => `<div class="card format"><div class="kicker">${esc(f.channel)}</div><h3>${esc(f.name)}</h3><div class="muted">${esc(f.when)}</div><ul>${f.specs.map((x) => `<li>${esc(x)}</li>`).join('')}</ul><div class="price${f.price ? '' : ' price-open'}">Price: ${priceOf(f)}</div></div>`)
+    .map((f) => `<div class="card format"><div class="kicker">${esc(f.channel)}</div><h3>${esc(f.name)}</h3><div class="muted">${esc(f.when)}</div><ul>${f.specs.map((x) => `<li>${esc(x)}</li>`).join('')}</ul><div class="price${f.price ? '' : ' price-open'}">${f.price ? `Price: ${esc(f.price)}` : askRates(f, 'btn btn-mint')}</div></div>`)
     .join('');
   const priceRows = KIT.formats
-    .map((f) => `<tr><th scope="row">${esc(f.name)}</th><td>${esc(f.when)}</td><td class="num-cell">${priceOf(f)}</td></tr>`)
+    .map((f) => `<tr><th scope="row">${esc(f.name)}</th><td>${esc(f.when)}</td><td class="num-cell">${f.price ? esc(f.price) : askRates(f, '')}</td></tr>`)
     .join('');
 
   const partners = KIT.partners.length
