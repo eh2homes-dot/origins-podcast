@@ -19,6 +19,10 @@ The website for **Origins: Where Leaders Got Their Start**, the home of the news
 
 The signup forms post to `/api/subscribe`. To add subscribers straight into beehiiv, create an API key in beehiiv (Settings → API) and add it in Cloudflare: Worker → Settings → Variables and Secrets → add a secret named `BEEHIIV_API_KEY`. Until it is set, or if beehiiv turns a signup down, the visitor is sent to beehiiv's own subscribe page with their address filled in.
 
+## Episode videos
+
+Each episode's YouTube video is found automatically. The site reads the channel's public feed and matches a video to an episode by title (the "[Hook] | Origin Stories: [Name]" format), so there are no links to paste. Shorts are never matched. The daily job saves each match into `public/data/episodes/<number>.json` so it stays after the video leaves YouTube's short feed. If a match is ever wrong or missing, put the right `youtubeId` in that file and it wins. The guest's name on the episode page is read from the title the same way.
+
 ## Adding the extras for an episode
 
 The feed gives each episode its title, description, date, audio and runtime. Everything else is optional and lives in one file per episode:

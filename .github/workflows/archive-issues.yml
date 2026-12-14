@@ -1,7 +1,8 @@
-# Saves a permanent copy of every Origins newsletter issue into public/data/issues/.
+# Saves a permanent copy of every Origins newsletter issue into public/data/issues/, and each
+# episode's matching YouTube video into public/data/episodes/.
 # Runs once a day, and can be run by hand from the Actions tab ("Run workflow").
 # When it finds a new or edited issue it commits the files, which republishes the site.
-name: Save newsletter issues
+name: Save newsletter issues and episode videos
 
 on:
   schedule:
@@ -25,14 +26,16 @@ jobs:
           node-version: 22
       - name: Save issues from the feed
         run: node scripts/archive-issues.mjs
+      - name: Match episodes to their YouTube videos
+        run: node scripts/archive-videos.mjs
       - name: Commit new or updated issues
         run: |
-          git add public/data/issues
+          git add public/data/issues public/data/episodes
           if git diff --cached --quiet; then
-            echo "No new or changed issues."
+            echo "Nothing new to save."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Save newsletter issues"
+          git commit -m "Save newsletter issues and episode videos"
           git push
