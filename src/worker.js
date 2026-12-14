@@ -125,6 +125,27 @@ async function cachedFeed(ctx, name, feedUrl, parse) {
 
 const getEpisodes = (env, ctx) => cachedFeed(ctx, 'episodes', env.FEED_URL, parseFeed);
 
+// ---------- LinkedIn subscriber count ----------
+// The sponsor page's LinkedIn number comes from the "current" tab of a Google Sheet, published to
+// the web as CSV (LINKEDIN_SUBSCRIBERS_CSV in wrangler.jsonc). Expected columns:
+// linkedin_subscribers, updated_at. Anything else, or a sheet that cannot be reached, is ignored
+// and the page falls back to the number written in KIT.
+export function parseSubscriberCsv(csv) {
+  const [head, row] = String(csv || '').trim().split(/\r?\n/).map((line) => line.split(',').map((cell) => cell.trim().replace(/^"|"$/g, '')));
+  if (!head || !row) return [];
+  const count = Number(row[head.indexOf('linkedin_subscribers')]);
+  const date = new Date(row[head.indexOf('updated_at')]);
+  return Number.isInteger(count) && count > 0 && count < 10000000 && !isNaN(date) ? [{ count, date }] : [];
+}
+
+async function getLinkedinSubscribers(env, ctx) {
+  const url = safeUrl(env.LINKEDIN_SUBSCRIBERS_CSV);
+  const [live] = url ? await cachedFeed(ctx, 'linkedin-subscribers', url, parseSubscriberCsv) : [];
+  return live
+    ? { value: live.count.toLocaleString('en-US'), asOf: formatDate(live.date), source: 'sheet' }
+    : { value: KIT.linkedinSubscribers, asOf: KIT.linkedinSubscribersAsOf, source: 'fallback' };
+}
+
 // ---------- episode videos ----------
 // Each episode's YouTube video is found automatically: the channel's public feed is read and a
 // video is matched to an episode by title, so nobody pastes links. A youtubeId written in
@@ -804,19 +825,22 @@ ${HONEYPOT}
 //   - Empty lists (audience, partners, quotes) show their placeholder or stay hidden.
 const KIT = {
   year: '2027',
-  statsAsOf: 'Nov 19, 2026', // the day the numbers below were pulled from beehiiv
-
-  // Flip to true to show the raw subscriber count next to the rates.
-  showSubscriberCount: false,
-  subscriberCount: '568',
-  subscriberCountAsOf: 'Dec 14, 2026', // the day the subscriber count was pulled (the other numbers keep statsAsOf)
+  // Audience size. Shown as two cards in "The audience"; never added together, because some
+  // readers are on both lists. Set showSubscriberCount to false to hide both cards.
+  showSubscriberCount: true,
+  subscriberCount: '568', // active email subscribers, from beehiiv
+  subscriberCountAsOf: 'Dec 14, 2026',
+  // LinkedIn newsletter subscribers. When LINKEDIN_SUBSCRIBERS_CSV is set in wrangler.jsonc the
+  // site reads the live number from that sheet and these two lines are only the fallback.
+  linkedinSubscribers: '897',
+  linkedinSubscribersAsOf: 'Dec 14, 2026',
 
   stats: [
     // Each tile names its platform, what is measured, and the period.
-    { value: '65%', platform: 'Newsletter', label: 'Open rate', note: 'Average, Oct 22 to Nov 19, 2026' },
+    { value: '50%', platform: 'Newsletter', label: 'Open rate', note: 'Average, Nov 16 to Dec 14, 2026' },
     { value: '17%', platform: 'Newsletter', label: 'Of openers click a link', note: 'Average, Oct 22 to Nov 19, 2026' },
-    { value: '+57%', platform: 'Newsletter', label: 'Subscriber growth', note: 'Oct 22 to Nov 19, 2026' },
-    { value: 'Weekly', platform: 'Newsletter', label: 'Sent every Wednesday', note: '11 issues since Sept 30, 2026' },
+    // The issue count in this note is filled in from the real number of issues.
+    { value: 'Weekly', platform: 'Newsletter', label: 'Sent every Wednesday', note: '{issues} issues since Sept 30, 2026' },
     // LinkedIn. Fill in a value and the tile appears.
     { value: '', platform: 'LinkedIn', label: 'Impressions', note: 'Last 28 days' },
     { value: '', platform: 'LinkedIn', label: 'Followers', note: 'Evan Howard + Founders & Friends' },
@@ -933,11 +957,17 @@ const KIT = {
   adExamples: []
 };
 
-function sponsorPage(env) {
-  const stats = [
-    ...(KIT.showSubscriberCount ? [{ value: KIT.subscriberCount, platform: 'Newsletter', label: 'Subscribers', note: `Active email subscribers, as of ${KIT.subscriberCountAsOf}` }] : []),
-    ...KIT.stats.filter((s) => s.value)
-  ];
+function sponsorPage(env, { issueCount = 0, linkedin = { value: '', asOf: '' } } = {}) {
+  const stats = KIT.stats
+    .filter((s) => s.value)
+    .map((s) => ({ ...s, note: s.note.includes('{issues}') ? (issueCount ? s.note.replace('{issues}', issueCount) : '') : s.note }));
+  const audienceCards = KIT.showSubscriberCount
+    ? `<div class="cards cards-two">
+<div class="card"><div class="num">${esc(KIT.subscriberCount)}</div><h3>Email subscribers</h3><p>Active subscribers to the Origins newsletter, as of ${esc(KIT.subscriberCountAsOf)}.</p></div>
+${linkedin.value ? `<div class="card"><div class="num">${esc(linkedin.value)}</div><h3>LinkedIn newsletter subscribers</h3><p>Subscribers to Origins on LinkedIn, as of ${esc(linkedin.asOf)}.</p></div>` : ''}
+</div>
+<p class="muted" style="margin:0">Some readers are on both lists, so the two numbers are not added together.</p>`
+    : '';
   const statTiles = stats
     .map((s) => `<div class="stat"><div class="kicker">${esc(s.platform || '')}</div><div class="stat-value">${esc(s.value)}</div><div class="stat-label">${esc(s.label)}</div>${s.note ? `<div class="muted">${esc(s.note)}</div>` : ''}</div>`)
     .join('');
@@ -1031,10 +1061,7 @@ ${sampleHref ? `<div class="row" style="align-items:center;gap:12px 20px"><a cla
 <div class="stack" style="gap:8px"><div class="kicker">Stage 1 · Who you reach</div><h2 class="display">The audience</h2></div>
 <p class="lede">People at property management software and proptech companies, and the operators who run rental portfolios and property management firms.</p>
 ${breakdowns ? `<div class="cards">${breakdowns}</div>${KIT.audienceSource ? `<p class="muted" style="margin:0">Source: ${esc(KIT.audienceSource)}.</p>` : ''}` : ''}
-<div class="cards cards-two">
-<div class="card"><div class="num">2 in 3</div><h3>Subscribe with a work email</h3><p>Newsletter subscribers, as of ${esc(KIT.statsAsOf)}.</p></div>
-<div class="card"><div class="num">54%</div><h3>Found Origins on LinkedIn</h3><p>Share of all newsletter signups, Sept 30 to ${esc(KIT.statsAsOf)}.</p></div>
-</div>
+${audienceCards}
 </section>
 
 ${samples ? `<section class="wrap section stack" id="work" style="gap:28px">
@@ -1046,7 +1073,7 @@ ${samples ? `<section class="wrap section stack" id="work" style="gap:28px">
 <section class="wrap section stack" id="reach" style="gap:24px">
 <div class="stack" style="gap:8px"><div class="kicker">Stage 3 · How it performs</div><h2 class="display">High scores</h2></div>
 <div class="stats">${statTiles}</div>
-<p class="muted" style="margin:0">Newsletter figures are averages from beehiiv’s own analytics, pulled ${esc(KIT.statsAsOf)}. Screenshots available on request.</p>
+<p class="muted" style="margin:0">Newsletter figures come from beehiiv’s own analytics, and each one shows the dates it covers. Screenshots available on request.</p>
 <div class="row" style="font-weight:700;gap:8px 28px">${channels}</div>
 </section>
 
@@ -1263,7 +1290,15 @@ export default {
     }
     if (path === '/about') return page(aboutPage(env));
     if (path === '/guest') return page(guestPage(env));
-    if (path === '/sponsor') return page(sponsorPage(env));
+    // A quick way to see whether the LinkedIn number is coming from the sheet ("sheet") or from
+    // the number written in KIT ("fallback").
+    if (path === '/api/stats') {
+      return Response.json({ emailSubscribers: KIT.subscriberCount, emailAsOf: KIT.subscriberCountAsOf, linkedin: await getLinkedinSubscribers(env, ctx) }, { headers: { 'cache-control': 'no-store' } });
+    }
+    if (path === '/sponsor') {
+      const [issues, linkedin] = await Promise.all([getIssues(env, ctx, request), getLinkedinSubscribers(env, ctx)]);
+      return page(sponsorPage(env, { issueCount: issues.length, linkedin }));
+    }
     if (path === '/rss' || path === '/feed') return Response.redirect(env.FEED_URL, 302);
 
     if (path === '/newsletter' || path.startsWith('/newsletter/')) {
