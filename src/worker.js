@@ -888,8 +888,8 @@ const KIT = {
     metrics: ['Emails delivered', 'Unique opens and open rate', 'Unique clicks on your link', 'Click rate as a share of opens'],
     analysis: ['What worked in your ad, tied to the numbers', 'What to try in your next placement'],
     method: 'Clicks are beehiiv’s verified unique email clicks, so bot clicks are excluded.',
-    sampleReport: '/assets/media-kit/origins-sample-sponsor-report.pdf',
-    sampleNote: 'Sample uses real numbers from a Nov 18, 2026 featured placement, with the company’s name removed.'
+    sampleReport: '',
+    sampleNote: ''
   },
 
   formats: [
