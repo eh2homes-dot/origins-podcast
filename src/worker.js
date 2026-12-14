@@ -213,6 +213,12 @@ export async function cleanIssueHtml(env, html) {
           keep.loading = 'lazy';
           keep.allow = 'accelerometer; encrypted-media; picture-in-picture; fullscreen';
           keep.allowfullscreen = '';
+        } else if (tag === 'blockquote' && /\btwitter-tweet\b/.test(attr('class'))) {
+          // An embedded post from X. The feed only carries a link; X's own script (added to the
+          // page by issuePage) swaps it for the full post. Without the script it stays a link.
+          keep.class = 'twitter-tweet';
+          keep['data-theme'] = 'dark';
+          keep['data-dnt'] = 'true';
         } else if (tag === 'td' || tag === 'th') {
           for (const span of ['colspan', 'rowspan']) if (/^\d{1,2}$/.test(attr(span))) keep[span] = attr(span);
         } else if (/^h[2-4]$/.test(tag)) {
@@ -494,13 +500,15 @@ async function issuePage(env, issues, issue) {
     publisher: { '@type': 'Organization', name: 'Origins' },
     mainEntityOfPage: site ? `${site}/newsletter/${issue.slug}` : undefined
   };
+  const content = await cleanIssueHtml(env, issue.html);
+  const hasPost = content.includes('class="twitter-tweet"');
   return layout(env, {
     title: issue.title,
     description: (issue.summary || issue.title).slice(0, 200),
     path: '/newsletter',
     canonical: `/newsletter/${issue.slug}`,
     image: firstImage ? decodeEntities(firstImage) : '',
-    head: `\n<meta property="og:type" content="article">\n<script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, '\\u003c')}</script>`,
+    head: `\n<meta property="og:type" content="article">\n<script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, '\\u003c')}</script>${hasPost ? '\n<script async src="https://platform.twitter.com/widgets.js" charset="utf-8"></script>' : ''}`,
     body: `<article>
 <header class="wrap issue-wrap stack" style="padding-top:16px;padding-bottom:32px">
 <nav aria-label="Breadcrumb" class="muted"><a href="/newsletter">Newsletter</a> / ${esc(formatDate(issue.date))}</nav>
@@ -509,7 +517,7 @@ async function issuePage(env, issues, issue) {
 ${issue.summary ? `<p class="lede">${esc(issue.summary)}</p>` : ''}
 <div class="muted">By Evan Howard</div>
 </header>
-<div class="wrap issue-wrap"><div class="issue">${await cleanIssueHtml(env, issue.html)}</div></div>
+<div class="wrap issue-wrap"><div class="issue">${content}</div></div>
 </article>
 ${newsletterCta(env)}
 <section class="pager" style="margin-top:32px"><div class="wrap">

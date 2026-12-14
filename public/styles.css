@@ -170,3 +170,6 @@ section[id]{scroll-margin-top:24px}
 .issue td p,.issue th p{margin:0}
 @media (max-width:560px){.issue-date{flex-basis:100%}}
 .issue blockquote:empty,.issue .bh-blockquote:has(>blockquote:empty){display:none}
+.issue blockquote.twitter-tweet{border:2px solid var(--line);border-left:4px solid var(--mint);padding:16px 20px;font-size:17px}
+.issue blockquote.twitter-tweet p{margin:0}
+.issue .twitter-tweet-rendered{margin:20px auto !important}
