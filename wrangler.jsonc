@@ -19,6 +19,9 @@
     "SITE_LIVE": "true",
     "FEED_URL": "https://rss.beehiiv.com/podcasts/01a1b24d-e699-76d2-b11c-61513d0343c0.xml",
     "YOUTUBE_URL": "https://www.youtube.com/channel/UCWFJG7mmioLxzvzTFs0_6eA",
+    // The show's podcast playlist on YouTube (audio-only copies of each episode). Videos in it are
+    // never used as an episode's video, so "Watch" always goes to the filmed interview.
+    "YOUTUBE_PODCAST_PLAYLIST": "PLd9R24o3R2gc",
     // Fill these in once Spotify and Apple approve the show. Empty = button hidden.
     "SPOTIFY_URL": "https://open.spotify.com/show/1etZJMIIUWdQ5eJcG8Evc1",
     "APPLE_URL": "https://podcasts.apple.com/us/podcast/origins-how-leaders-got-their-start/id6844181929",
@@ -53,6 +56,7 @@
       "SITE_LIVE": "false",
       "FEED_URL": "https://rss.beehiiv.com/podcasts/01a1b24d-e699-76d2-b11c-61513d0343c0.xml",
       "YOUTUBE_URL": "https://www.youtube.com/channel/UCWFJG7mmioLxzvzTFs0_6eA",
+      "YOUTUBE_PODCAST_PLAYLIST": "PLd9R24o3R2gc",
       "SPOTIFY_URL": "https://open.spotify.com/show/1etZJMIIUWdQ5eJcG8Evc1",
       "APPLE_URL": "https://podcasts.apple.com/us/podcast/origins-how-leaders-got-their-start/id6844181929",
       "SITE_URL": "https://origins.propertyandtechnology.com",

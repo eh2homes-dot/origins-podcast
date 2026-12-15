@@ -148,7 +148,8 @@ async function getLinkedinSubscribers(env, ctx) {
 
 // ---------- episode videos ----------
 // Each episode's YouTube video is found automatically: the channel's public feed is read and a
-// video is matched to an episode by title, so nobody pastes links. A youtubeId written in
+// video is matched to an episode by title, so nobody pastes links. The audio-only copies in the
+// show's podcast playlist are never matched (see withoutPodcastCopies). A youtubeId written in
 // public/data/episodes/<number>.json always wins. The daily job (scripts/archive-videos.mjs)
 // saves each match into that file, so it stays put after the video leaves YouTube's short feed.
 export function parseVideos(xml) {
@@ -189,9 +190,30 @@ export function matchVideo(episode, videos) {
   return '';
 }
 
-function getVideos(env, ctx) {
+// beehiiv also sends each podcast episode to YouTube as an audio-only copy with the same title as
+// the real video. Those copies sit in the show's podcast playlist (YOUTUBE_PODCAST_PLAYLIST), so
+// anything in that playlist is left out and an episode is only ever matched to the filmed video.
+export function withoutPodcastCopies(videos, podcastCopies) {
+  const copies = new Set((podcastCopies || []).map((video) => video.id));
+  return (videos || []).filter((video) => !copies.has(video.id));
+}
+
+export const podcastPlaylistFeed = (env) => {
+  const playlist = /^PL[\w-]{8,}$/.test(env.YOUTUBE_PODCAST_PLAYLIST || '') ? env.YOUTUBE_PODCAST_PLAYLIST : '';
+  return playlist ? `https://www.youtube.com/feeds/videos.xml?playlist_id=${playlist}` : '';
+};
+
+async function getVideos(env, ctx) {
   const channel = (String(env.YOUTUBE_URL || '').match(/\/channel\/(UC[\w-]{10,})/) || [])[1];
-  return channel ? cachedFeed(ctx, 'videos', `https://www.youtube.com/feeds/videos.xml?channel_id=${channel}`, parseVideos) : Promise.resolve([]);
+  if (!channel) return [];
+  const copiesFeed = podcastPlaylistFeed(env);
+  const [videos, copies] = await Promise.all([
+    cachedFeed(ctx, 'videos', `https://www.youtube.com/feeds/videos.xml?channel_id=${channel}`, parseVideos),
+    copiesFeed ? cachedFeed(ctx, 'podcast-copies', copiesFeed, parseVideos) : []
+  ]);
+  // If the playlist could not be read, match nothing for now: showing no video beats showing the audio copy.
+  if (copiesFeed && !copies.length) return [];
+  return withoutPodcastCopies(videos, copies);
 }
 
 // ---------- newsletter issues ----------
